@@ -10,6 +10,24 @@
         <p role="status" class="mt-4 text-sm text-green-700 dark:text-green-300">{{ session('sms_status') }}</p>
     @endif
 
+    @if (session('sms_verification_pending'))
+        <form method="POST" action="{{ route('profile.sms.verify') }}" class="mt-5 space-y-3">
+            @csrf
+            <div>
+                <label for="sms-verification-code" class="cg-label">{{ __('Six-digit verification code') }}</label>
+                <input id="sms-verification-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                    pattern="[0-9]{6}" maxlength="6" class="cg-input" required>
+                @error('code') <p class="cg-error">{{ $message }}</p> @enderror
+            </div>
+            <button type="submit" class="cg-btn">{{ __('Verify number') }}</button>
+        </form>
+    @endif
+
+    @if (session('sms_verification_pending'))
+        <details class="mt-4 border-t border-gray-200 pt-3 dark:border-gray-700">
+            <summary class="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">{{ __('Change number or resend code') }}</summary>
+    @endif
+
     <form method="POST" action="{{ route('profile.sms.send-code') }}" class="mt-6 space-y-3">
         @csrf
         <div>
@@ -28,16 +46,7 @@
     </form>
 
     @if (session('sms_verification_pending'))
-        <form method="POST" action="{{ route('profile.sms.verify') }}" class="mt-5 space-y-3">
-            @csrf
-            <div>
-                <label for="sms-verification-code" class="cg-label">{{ __('Six-digit verification code') }}</label>
-                <input id="sms-verification-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
-                    pattern="[0-9]{6}" maxlength="6" class="cg-input" required>
-                @error('code') <p class="cg-error">{{ $message }}</p> @enderror
-            </div>
-            <button type="submit" class="cg-btn">{{ __('Verify number') }}</button>
-        </form>
+        </details>
     @endif
 
     <form method="POST" action="{{ route('profile.sms.update') }}" class="mt-6 space-y-4 border-t border-gray-200 pt-5 dark:border-gray-700">

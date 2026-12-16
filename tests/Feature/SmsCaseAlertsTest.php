@@ -36,6 +36,11 @@ test('staff verify a Philippine mobile number before enabling SMS alerts', funct
         ->post(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
         ->assertSessionHas('sms_verification_pending', true);
 
+    $this->actingAs($tanod)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSeeInOrder(['name="code"', '<details', 'Change number or resend code', 'name="phone_number"', '</details>'], false);
+
     Http::assertSent(fn (Request $request) => $request->url() === 'https://api.textbee.dev/api/v1/gateway/send-sms'
         && $request->hasHeader('x-api-key', 'test-textbee-key')
         && $request['recipients'] === ['+639171234567']
