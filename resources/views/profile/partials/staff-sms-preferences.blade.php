@@ -52,8 +52,9 @@
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div class="min-w-0 flex-1">
                 <label for="sms-verification-code" class="cg-label">{{ __('Verification code') }}</label>
-                <input id="sms-verification-code" x-ref="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                <input id="sms-verification-code" x-ref="code" x-model="verificationCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
                     pattern="[0-9]{6}" maxlength="6" class="cg-input mt-1" required>
+                <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('Your phone may offer to fill the code automatically.') }}</p>
             </div>
             <button type="submit" class="cg-btn w-full sm:w-auto" :disabled="verifying">
                 <span x-show="!verifying">{{ __('Verify number') }}</span>

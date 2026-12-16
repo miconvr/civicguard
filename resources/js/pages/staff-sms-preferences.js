@@ -2,6 +2,7 @@ export function registerPage(Alpine) {
     Alpine.data('staffSmsPreferences', () => ({
         pending: false,
         pendingNumber: '',
+        verificationCode: '',
         phoneNumber: '',
         verified: false,
         verifiedNumber: '',
@@ -9,6 +10,7 @@ export function registerPage(Alpine) {
         codeExpired: false,
         codeExpiredMessage: '',
         codeExpiryTimer: null,
+        smsAutofillController: null,
         smsEnabled: false,
         sending: false,
         verifying: false,
@@ -59,6 +61,8 @@ export function registerPage(Alpine) {
         async sendCode(event) {
             const form = event.currentTarget;
             this.sending = true;
+            if (!this.pending) this.verificationCode = '';
+            this.startSmsAutofill();
             this.phoneError = '';
             this.codeError = '';
             this.saveError = '';
@@ -76,6 +80,7 @@ export function registerPage(Alpine) {
                     }
                     if (typeof data.pending === 'boolean') this.pending = data.pending;
                     if (data.code_expired === true) this.expireCode();
+                    if (!this.pending) this.cancelSmsAutofill();
                     return;
                 }
 
@@ -88,6 +93,7 @@ export function registerPage(Alpine) {
                 this.$nextTick(() => this.$refs.code?.focus({ preventScroll: true }));
             } catch {
                 this.phoneError = this.$el.dataset.sendError;
+                if (!this.pending) this.cancelSmsAutofill();
             } finally {
                 this.sending = false;
             }
@@ -95,6 +101,7 @@ export function registerPage(Alpine) {
 
         async verifyCode(event) {
             this.verifying = true;
+            this.cancelSmsAutofill();
             this.codeError = '';
             this.phoneError = '';
             this.saveError = '';
@@ -121,6 +128,7 @@ export function registerPage(Alpine) {
 
                 this.pending = false;
                 this.pendingNumber = '';
+                this.verificationCode = '';
                 this.codeExpiresAt = 0;
                 this.codeExpired = false;
                 this.clearCodeExpiryTimer();
@@ -177,11 +185,43 @@ export function registerPage(Alpine) {
 
         expireCode() {
             this.clearCodeExpiryTimer();
+            this.cancelSmsAutofill();
             this.pending = false;
             this.pendingNumber = '';
+            this.verificationCode = '';
             this.codeExpiresAt = 0;
             this.codeExpired = true;
             this.codeError = '';
+        },
+
+        startSmsAutofill() {
+            if (!window.isSecureContext || !('OTPCredential' in window) || typeof navigator.credentials?.get !== 'function') {
+                return;
+            }
+
+            this.cancelSmsAutofill();
+            this.smsAutofillController = new AbortController();
+
+            navigator.credentials.get({
+                otp: { transport: ['sms'] },
+                signal: this.smsAutofillController.signal,
+            }).then(credential => {
+                if (!credential || !/^\d{6}$/.test(credential.code) || (!this.sending && !this.pending) || this.verificationCode) {
+                    return;
+                }
+
+                this.verificationCode = credential.code;
+                this.$nextTick(() => this.$refs.code?.focus({ preventScroll: true }));
+            }).catch(error => {
+                if (error?.name !== 'AbortError' && error?.name !== 'NotAllowedError') {
+                    console.warn('SMS code autofill failed; enter the code manually.');
+                }
+            });
+        },
+
+        cancelSmsAutofill() {
+            this.smsAutofillController?.abort();
+            this.smsAutofillController = null;
         },
 
         clearCodeExpiryTimer() {
@@ -189,6 +229,11 @@ export function registerPage(Alpine) {
                 window.clearTimeout(this.codeExpiryTimer);
                 this.codeExpiryTimer = null;
             }
+        },
+
+        destroy() {
+            this.clearCodeExpiryTimer();
+            this.cancelSmsAutofill();
         },
     }));
 }

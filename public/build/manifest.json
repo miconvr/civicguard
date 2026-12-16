@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-EbJj1eCS.css",
+    "file": "assets/app-Bn6GMf1-.css",
     "src": "resources/css/app.css",
     "isEntry": true
   },
@@ -25,7 +25,7 @@
     "src": "resources/fonts/Figtree-700.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-Di0KcQyx.js",
+    "file": "assets/app-CA21Bs30.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -49,7 +49,7 @@
     "isDynamicEntry": true
   },
   "resources/js/pages/staff-sms-preferences.js": {
-    "file": "assets/staff-sms-preferences-C0rotqKi.js",
+    "file": "assets/staff-sms-preferences-y3GvCmWz.js",
     "name": "staff-sms-preferences",
     "src": "resources/js/pages/staff-sms-preferences.js",
     "isDynamicEntry": true

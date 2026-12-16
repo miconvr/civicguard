@@ -52,6 +52,9 @@ test('staff verify a Philippine mobile number before enabling SMS alerts', funct
 
     expect($matches)->toHaveKey(1);
 
+    $origin = parse_url(config('app.url'), PHP_URL_HOST);
+    expect(str_ends_with($verificationMessage, "\n@{$origin} #{$matches[1]}"))->toBeTrue();
+
     $this->actingAs($tanod)
         ->post(route('profile.sms.verify'), ['code' => $matches[1]])
         ->assertSessionHas('sms_status');

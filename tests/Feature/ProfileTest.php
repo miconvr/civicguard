@@ -22,6 +22,7 @@ test('profile settings links are concise and limited to the user role', function
         ->assertSee('href="#profile-information"', false)
         ->assertSee('href="#sms-alerts"', false)
         ->assertSee('href="#security"', false)
+        ->assertSee('id="settings-sections-mobile"', false)
         ->assertDontSee('href="#account-deletion"', false);
 
     $resident = User::factory()->create(['role' => 'resident']);

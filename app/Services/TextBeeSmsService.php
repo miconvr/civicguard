@@ -35,9 +35,12 @@ class TextBeeSmsService
 
     public function sendVerificationCode(string $phoneNumber, string $code, int $userId): bool
     {
+        $host = parse_url((string) config('app.url'), PHP_URL_HOST);
+        $originBoundCode = is_string($host) ? "\n@{$host} #{$code}" : '';
+
         return $this->send(
             [$phoneNumber],
-            "CivicGuard verification code: {$code}. Expires in 5 minutes. Huwag ibahagi.",
+            "CivicGuard verification code: {$code}. Expires in 5 minutes. Huwag ibahagi.{$originBoundCode}",
             ['event' => 'phone_verification', 'user_id' => $userId],
         );
     }
