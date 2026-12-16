@@ -95,7 +95,7 @@
                     <div>
                         <span class="cg-label">{{ __('Photo (optional)') }}</span>
                         <div class="mt-1 flex flex-wrap gap-2">
-                            <input id="photo" x-ref="reportPhoto" type="file" name="photo" accept="image/jpeg,image/png,image/webp" x-on:change="pick($event)" class="sr-only">
+                            <input id="photo" x-ref="reportPhoto" type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-label="{{ __('Choose photo') }}" x-on:change="pick($event)" class="sr-only">
                             <button type="button" id="report-choose-photo" x-on:click="$refs.reportPhoto.removeAttribute('capture'); $refs.reportPhoto.click()" class="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800">
                                 <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15V4m0 0L8 8m4-4 4 4M5 14v5h14v-5"/></svg>
                                 {{ __('Choose photo') }}

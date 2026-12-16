@@ -65,6 +65,7 @@ test('the report assistant offers browser voice input and photo capture with cur
         ->assertSee('id="chat-voice"', false)
         ->assertSee("Voice dictation uses your browser's speech recognition")
         ->assertSee("\$refs.reportPhoto.setAttribute('capture', 'environment')", false)
+        ->assertSee('aria-label="Choose photo"', false)
         ->assertSee('id="report-choose-photo"', false)
         ->assertSee('id="report-take-photo"', false)
         ->assertSee(__("For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details, or attach a photo that identifies them."));
