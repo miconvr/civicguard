@@ -12,6 +12,37 @@ test('profile page is displayed', function () {
     $response->assertOk();
 });
 
+test('profile settings links are concise and limited to the user role', function () {
+    $tanod = User::factory()->create(['role' => 'tanod']);
+
+    $this->actingAs($tanod)
+        ->get('/profile')
+        ->assertOk()
+        ->assertSee(__('Settings'))
+        ->assertSee('href="#profile-information"', false)
+        ->assertSee('href="#sms-alerts"', false)
+        ->assertSee('href="#security"', false)
+        ->assertDontSee('href="#account-deletion"', false);
+
+    $resident = User::factory()->create(['role' => 'resident']);
+
+    $this->actingAs($resident)
+        ->get('/profile')
+        ->assertOk()
+        ->assertSee('href="#residence-verification"', false)
+        ->assertSee('href="#account-deletion"', false)
+        ->assertDontSee('href="#sms-alerts"', false);
+
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $this->actingAs($admin)
+        ->get('/profile')
+        ->assertOk()
+        ->assertSee('href="#admin-data-reset"', false)
+        ->assertSee('href="#sms-alerts"', false)
+        ->assertDontSee('href="#account-deletion"', false);
+});
+
 test('profile information can be updated', function () {
     $user = User::factory()->create();
 

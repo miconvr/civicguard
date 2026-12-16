@@ -6,7 +6,7 @@
 
     <div class="py-8">
         <div class="max-w-3xl mx-auto space-y-5 sm:px-6 lg:px-8">
-            <a href="{{ route('profile.edit') }}" class="inline-flex min-h-10 items-center text-sm font-semibold text-maroon-700 hover:underline dark:text-[#e3aaa4]">&larr; {{ __('Back to profile') }}</a>
+            <a href="{{ route('profile.edit') }}" class="inline-flex min-h-10 items-center text-sm font-semibold text-maroon-700 hover:underline dark:text-[#e3aaa4]">&larr; {{ __('Back to settings') }}</a>
             <section class="cg-card space-y-5 p-5 sm:p-7" aria-labelledby="verification-result-title">
                 <div>
                     <h3 id="verification-result-title" class="text-lg font-semibold text-gray-900 dark:text-gray-100">{{ __('Your Maimpis residency verification') }}</h3>

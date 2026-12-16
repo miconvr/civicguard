@@ -13,6 +13,7 @@
 @endphp
 
 <section
+    id="sms-alerts"
     x-data="staffSmsPreferences"
     data-pending="{{ session('sms_verification_pending') ? 'true' : 'false' }}"
     data-pending-number="{{ session('sms_phone_number') }}"

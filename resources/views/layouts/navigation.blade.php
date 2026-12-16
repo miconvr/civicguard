@@ -207,7 +207,7 @@
                                 <circle cx="12" cy="8" r="3.25" />
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 20a6.5 6.5 0 0 1 13 0" />
                             </svg>
-                            <span>{{ __('Profile') }}</span>
+                            <span>{{ __('Settings') }}</span>
                         </span>
                         @if ($accountUser->role === 'resident' && ! $isResidenceVerified)
                             @if ($residentVerification?->status === \App\Models\ResidentVerification::PENDING)
