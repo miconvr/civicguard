@@ -191,6 +191,9 @@ if (document.querySelector('[x-data^="verificationTabs("]')) {
 if (document.querySelector('[x-data="profilePhotoEditor"]')) {
     pageModules.push(import('./pages/profile-photo.js').then(module => module.registerPage(Alpine)));
 }
+if (document.querySelector('[x-data="staffSmsPreferences"]')) {
+    pageModules.push(import('./pages/staff-sms-preferences.js').then(module => module.registerPage(Alpine)));
+}
 Promise.all(pageModules)
     .catch(error => console.error('Unable to load a page component:', error))
     .finally(() => Alpine.start());

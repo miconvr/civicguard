@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\TextBeeSmsService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\Hash;
 
 class StaffSmsPreferenceController extends Controller
 {
-    public function sendVerificationCode(Request $request, TextBeeSmsService $sms): RedirectResponse
+    public function sendVerificationCode(Request $request, TextBeeSmsService $sms): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         abort_unless($user->isStaff(), 403);
@@ -21,17 +22,35 @@ class StaffSmsPreferenceController extends Controller
         $phoneNumber = $sms->normalizePhilippineMobileNumber($validated['phone_number']);
 
         if (! $phoneNumber) {
-            return back()->withErrors(['phone_number' => __('Enter a valid Philippine mobile number.')])->withInput();
+            $message = __('Enter a valid Philippine mobile number.');
+
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'errors' => ['phone_number' => [$message]]], 422);
+            }
+
+            return back()->withErrors(['phone_number' => $message])->withInput();
         }
 
         if (! $sms->isConfigured()) {
-            return back()->withErrors(['phone_number' => __('SMS verification is not configured. Please contact an administrator.')])->withInput();
+            $message = __('SMS verification is not configured. Please contact an administrator.');
+
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'errors' => ['phone_number' => [$message]]], 422);
+            }
+
+            return back()->withErrors(['phone_number' => $message])->withInput();
         }
 
         $code = (string) random_int(100000, 999999);
 
         if (! $sms->sendVerificationCode($phoneNumber, $code, $user->id)) {
-            return back()->withErrors(['phone_number' => __('We could not send a verification code. Please try again later.')])->withInput();
+            $message = __('We could not send a verification code. Please try again later.');
+
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'errors' => ['phone_number' => [$message]]], 502);
+            }
+
+            return back()->withErrors(['phone_number' => $message])->withInput();
         }
 
         Cache::put($this->challengeKey($user->id), [
@@ -41,7 +60,16 @@ class StaffSmsPreferenceController extends Controller
             'attempts' => 0,
         ], now()->addMinutes(5));
 
-        return back()->with('sms_verification_pending', true)->with('sms_status', __('Verification code sent. It expires in 5 minutes.'));
+        $message = __('TextBee accepted the request. The code expires in 5 minutes. If it does not arrive, check the TextBee message and gateway status.');
+
+        if ($request->expectsJson()) {
+            session()->flash('sms_verification_pending', true);
+            session()->flash('sms_status', $message);
+
+            return response()->json(['success' => true, 'pending' => true, 'message' => $message]);
+        }
+
+        return back()->with('sms_verification_pending', true)->with('sms_status', $message);
     }
 
     public function verify(Request $request): RedirectResponse

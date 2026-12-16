@@ -90,6 +90,42 @@ test('rate limited SMS verification requests return to the profile with a cooldo
     Http::assertSentCount(3);
 });
 
+test('AJAX SMS code requests return clear success and cooldown responses without redirects', function () {
+    fakeTextBeeApi();
+    $tanod = User::factory()->create(['role' => 'tanod']);
+
+    foreach (range(1, 3) as $attempt) {
+        $this->actingAs($tanod)
+            ->postJson(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('pending', true)
+            ->assertSessionHas('sms_verification_pending', true);
+    }
+
+    $this->actingAs($tanod)
+        ->postJson(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->assertTooManyRequests()
+        ->assertJsonPath('success', false)
+        ->assertJsonPath('message', __('Too many verification codes were requested. Wait 15 minutes before requesting another.'));
+
+    Http::assertSentCount(3);
+});
+
+test('AJAX SMS code requests surface TextBee delivery acceptance failures', function () {
+    config(['services.textbee.api_key' => 'test-textbee-key']);
+    Http::fake([
+        'https://api.textbee.dev/api/v1/gateway/send-sms' => Http::response([], 503),
+    ]);
+    $tanod = User::factory()->create(['role' => 'tanod']);
+
+    $this->actingAs($tanod)
+        ->postJson(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->assertStatus(502)
+        ->assertJsonPath('success', false)
+        ->assertJsonPath('errors.phone_number.0', __('We could not send a verification code. Please try again later.'));
+});
+
 test('new reports text only opted-in verified admins and officials with generic content', function () {
     fakeTextBeeApi();
     $official = verifiedSmsStaff('official', '+639171111111');

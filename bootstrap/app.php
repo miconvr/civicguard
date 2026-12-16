@@ -37,8 +37,21 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            $message = __('Too many verification codes were requested. Wait 15 minutes before requesting another.');
+
+            if ($request->expectsJson()) {
+                session()->flash('sms_verification_pending', true);
+
+                return response()->json([
+                    'success' => false,
+                    'pending' => true,
+                    'message' => $message,
+                    'errors' => ['phone_number' => [$message]],
+                ], 429);
+            }
+
             return redirect()->route('profile.edit')
-                ->withErrors(['phone_number' => __('Too many verification codes were requested. Wait 15 minutes before requesting another.')])
+                ->withErrors(['phone_number' => $message])
                 ->withInput($request->only('phone_number'))
                 ->with('sms_verification_pending', true);
         });

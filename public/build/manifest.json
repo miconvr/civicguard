@@ -25,14 +25,15 @@
     "src": "resources/fonts/Figtree-700.woff2"
   },
   "resources/js/app.js": {
-    "file": "assets/app-gEk-uRMG.js",
+    "file": "assets/app-C45-NMYK.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "dynamicImports": [
       "resources/js/pages/landing.js",
       "resources/js/pages/verification-tabs.js",
-      "resources/js/pages/profile-photo.js"
+      "resources/js/pages/profile-photo.js",
+      "resources/js/pages/staff-sms-preferences.js"
     ]
   },
   "resources/js/pages/landing.js": {
@@ -45,6 +46,12 @@
     "file": "assets/profile-photo-BivVbWgY.js",
     "name": "profile-photo",
     "src": "resources/js/pages/profile-photo.js",
+    "isDynamicEntry": true
+  },
+  "resources/js/pages/staff-sms-preferences.js": {
+    "file": "assets/staff-sms-preferences-xAMo2kv9.js",
+    "name": "staff-sms-preferences",
+    "src": "resources/js/pages/staff-sms-preferences.js",
     "isDynamicEntry": true
   },
   "resources/js/pages/verification-tabs.js": {
