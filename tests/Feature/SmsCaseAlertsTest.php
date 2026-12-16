@@ -4,15 +4,16 @@ use App\Models\Report;
 use App\Models\ReportCategory;
 use App\Models\User;
 use App\Services\AiRouter;
+use App\Services\TextBeeSmsService;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-function fakeSemaphoreApi(): void
+function fakeTextBeeApi(): void
 {
-    config(['services.semaphore.api_key' => 'test-semaphore-key']);
+    config(['services.textbee.api_key' => 'test-textbee-key']);
     Http::fake([
-        'https://api.semaphore.co/api/v4/messages' => Http::response([
-            ['message_id' => 123, 'status' => 'Queued'],
+        'https://api.textbee.dev/api/v1/gateway/send-sms' => Http::response([
+            'data' => ['smsBatchId' => 'test-batch-id'],
         ]),
     ]);
 }
@@ -28,15 +29,16 @@ function verifiedSmsStaff(string $role, string $phoneNumber): User
 }
 
 test('staff verify a Philippine mobile number before enabling SMS alerts', function () {
-    fakeSemaphoreApi();
+    fakeTextBeeApi();
     $tanod = User::factory()->create(['role' => 'tanod']);
 
     $this->actingAs($tanod)
         ->post(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
         ->assertSessionHas('sms_verification_pending', true);
 
-    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.semaphore.co/api/v4/messages'
-        && $request['number'] === '09171234567'
+    Http::assertSent(fn (Request $request) => $request->url() === 'https://api.textbee.dev/api/v1/gateway/send-sms'
+        && $request->hasHeader('x-api-key', 'test-textbee-key')
+        && $request['recipients'] === ['+639171234567']
         && str_contains($request['message'], 'verification code'));
 
     $verificationMessage = Http::recorded()->first()[0]['message'];
@@ -60,7 +62,7 @@ test('staff verify a Philippine mobile number before enabling SMS alerts', funct
 });
 
 test('new reports text only opted-in verified admins and officials with generic content', function () {
-    fakeSemaphoreApi();
+    fakeTextBeeApi();
     $official = verifiedSmsStaff('official', '+639171111111');
     verifiedSmsStaff('tanod', '+639172222222');
     User::factory()->create([
@@ -82,7 +84,7 @@ test('new reports text only opted-in verified admins and officials with generic 
         ->assertRedirect(route('reports.index'));
 
     Http::assertSentCount(1);
-    Http::assertSent(fn (Request $request) => $request['number'] === '09171111111'
+    Http::assertSent(fn (Request $request) => $request['recipients'] === ['+639171111111']
         && ! str_contains($request['message'], 'Sensitive report description')
         && ! str_contains($request['message'], 'Private Test Location')
         && ! str_contains($request['message'], 'Private Test Category'));
@@ -91,7 +93,7 @@ test('new reports text only opted-in verified admins and officials with generic 
 });
 
 test('assignment alerts go only to a newly assigned opted-in tanod', function () {
-    fakeSemaphoreApi();
+    fakeTextBeeApi();
     $official = User::factory()->create(['role' => 'official']);
     $tanod = verifiedSmsStaff('tanod', '+639174444444');
     $replacementTanod = verifiedSmsStaff('tanod', '+639175555555');
@@ -120,10 +122,10 @@ test('assignment alerts go only to a newly assigned opted-in tanod', function ()
         ->patch(route('admin.reports.update', $report), ['assigned_to' => $replacementTanod->id])
         ->assertSessionHas('status');
 
-    $sentNumbers = Http::recorded()->map(fn (array $recorded) => $recorded[0]['number'])->all();
+    $sentNumbers = Http::recorded()->map(fn (array $recorded) => $recorded[0]['recipients'][0])->all();
 
-    expect($sentNumbers)->toBe(['09174444444', '09175555555']);
-    Http::assertSent(fn (Request $request) => $request['number'] === '09174444444'
+    expect($sentNumbers)->toBe(['+639174444444', '+639175555555']);
+    Http::assertSent(fn (Request $request) => $request['recipients'] === ['+639174444444']
         && ! str_contains($request['message'], 'Private assignment details')
         && ! str_contains($request['message'], 'Private assignment location'));
 
@@ -145,7 +147,7 @@ test('staff cannot enable SMS alerts without a verified phone number', function 
 });
 
 test('staff cannot enable SMS alerts without provider configuration', function () {
-    config(['services.semaphore.api_key' => null]);
+    config(['services.textbee.api_key' => null]);
     $tanod = User::factory()->create([
         'role' => 'tanod',
         'phone_number' => '+639176666666',
@@ -157,6 +159,17 @@ test('staff cannot enable SMS alerts without provider configuration', function (
         ->assertSessionHasErrors('sms_case_alerts_enabled');
 
     expect($tanod->fresh()->sms_case_alerts_enabled)->toBeFalse();
+});
+
+test('TextBee response must include a batch id to count as accepted', function () {
+    config(['services.textbee.api_key' => 'test-textbee-key']);
+    Http::fake([
+        'https://api.textbee.dev/api/v1/gateway/send-sms' => Http::response(['data' => []]),
+    ]);
+
+    $sms = app(TextBeeSmsService::class);
+
+    expect($sms->sendVerificationCode('+639171234567', '123456', 1))->toBeFalse();
 });
 
 test('SMS preferences are available only to staff', function () {
@@ -179,9 +192,9 @@ test('SMS preferences are available only to staff', function () {
 });
 
 test('assignment remains saved and reports SMS delivery failures', function () {
-    config(['services.semaphore.api_key' => 'test-semaphore-key']);
+    config(['services.textbee.api_key' => 'test-textbee-key']);
     Http::fake([
-        'https://api.semaphore.co/api/v4/messages' => Http::response(['error' => 'rejected'], 503),
+        'https://api.textbee.dev/api/v1/gateway/send-sms' => Http::response(['error' => 'rejected'], 503),
     ]);
 
     $official = User::factory()->create(['role' => 'official']);

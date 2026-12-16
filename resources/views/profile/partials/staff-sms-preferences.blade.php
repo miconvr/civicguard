@@ -20,7 +20,7 @@
             <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('Use 09XXXXXXXXX or +639XXXXXXXXX.') }}</p>
             @error('phone_number') <p class="cg-error">{{ $message }}</p> @enderror
         </div>
-        @if (filled(config('services.semaphore.api_key')))
+        @if (filled(config('services.textbee.api_key')))
             <button type="submit" class="cg-btn">{{ __('Send verification code') }}</button>
         @else
             <p class="text-sm text-amber-800 dark:text-amber-300">{{ __('SMS verification is not configured. Please contact an administrator.') }}</p>

@@ -8,7 +8,7 @@ use App\Models\Report;
 use App\Models\ReportCategory;
 use App\Models\User;
 use App\Services\AiRouter;
-use App\Services\SemaphoreSmsService;
+use App\Services\TextBeeSmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +31,7 @@ class ReportController extends Controller
         return view('reports.create', compact('categories'));
     }
 
-    public function store(Request $request, AiRouter $ai, SemaphoreSmsService $sms)
+    public function store(Request $request, AiRouter $ai, TextBeeSmsService $sms)
     {
         $validated = $request->validate([
             'category_id' => ['required', 'exists:report_categories,id'],

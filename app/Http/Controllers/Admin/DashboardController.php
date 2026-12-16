@@ -8,7 +8,7 @@ use App\Models\AuditLog;
 use App\Models\CaseAssignment;
 use App\Models\Report;
 use App\Models\User;
-use App\Services\SemaphoreSmsService;
+use App\Services\TextBeeSmsService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -129,7 +129,7 @@ class DashboardController extends Controller
         return redirect()->back()->with('status', __('Report status updated.'));
     }
 
-    public function updateQueueReport(Request $request, Report $report, SemaphoreSmsService $sms)
+    public function updateQueueReport(Request $request, Report $report, TextBeeSmsService $sms)
     {
         $actor = $request->user();
         abort_unless($report->isVisibleTo($actor), 403);
@@ -293,7 +293,7 @@ class DashboardController extends Controller
         return redirect()->back()->with('status', __('Severity updated.'));
     }
 
-    public function assign(Request $request, Report $report, SemaphoreSmsService $sms)
+    public function assign(Request $request, Report $report, TextBeeSmsService $sms)
     {
         $validated = $request->validate([
             'assigned_to' => ['required', Rule::exists('users', 'id')->where('role', 'tanod')],

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\SemaphoreSmsService;
+use App\Services\TextBeeSmsService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Hash;
 
 class StaffSmsPreferenceController extends Controller
 {
-    public function sendVerificationCode(Request $request, SemaphoreSmsService $sms): RedirectResponse
+    public function sendVerificationCode(Request $request, TextBeeSmsService $sms): RedirectResponse
     {
         $user = $request->user();
         abort_unless($user->isStaff(), 403);
@@ -96,7 +96,7 @@ class StaffSmsPreferenceController extends Controller
         return back()->with('sms_status', __('Phone number verified. Save your SMS preference to enable case alerts.'));
     }
 
-    public function update(Request $request, SemaphoreSmsService $sms): RedirectResponse
+    public function update(Request $request, TextBeeSmsService $sms): RedirectResponse
     {
         $user = $request->user();
         abort_unless($user->isStaff(), 403);

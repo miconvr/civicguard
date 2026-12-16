@@ -7,11 +7,11 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class SemaphoreSmsService
+class TextBeeSmsService
 {
     public function isConfigured(): bool
     {
-        return filled(config('services.semaphore.api_key'));
+        return filled(config('services.textbee.api_key'));
     }
 
     public function normalizePhilippineMobileNumber(string $phoneNumber): ?string
@@ -94,45 +94,35 @@ class SemaphoreSmsService
 
     private function send(array $phoneNumbers, string $message, array $context): bool
     {
-        $apiKey = config('services.semaphore.api_key');
+        $apiKey = config('services.textbee.api_key');
 
         if (! filled($apiKey)) {
-            Log::warning('SMS delivery skipped because Semaphore is not configured.', $context);
+            Log::warning('SMS delivery skipped because TextBee is not configured.', $context);
 
             return false;
         }
 
         $payload = [
-            'apikey' => $apiKey,
-            'number' => implode(',', array_map(fn (string $number) => '0'.substr($number, 3), $phoneNumbers)),
+            'recipients' => $phoneNumbers,
             'message' => $message,
         ];
-        $senderName = config('services.semaphore.sender_name');
-
-        if (filled($senderName)) {
-            $payload['sendername'] = $senderName;
-        }
 
         try {
-            $response = Http::asForm()
+            $response = Http::withHeaders(['x-api-key' => $apiKey])
+                ->asJson()
                 ->acceptJson()
                 ->timeout(5)
-                ->post('https://api.semaphore.co/api/v4/messages', $payload);
+                ->post('https://api.textbee.dev/api/v1/gateway/send-sms', $payload);
         } catch (ConnectionException $exception) {
-            Log::warning('SMS provider connection failed.', $context + ['error' => $exception->getMessage()]);
+            Log::warning('TextBee connection failed.', $context + ['error' => $exception->getMessage()]);
 
             return false;
         }
 
-        $messages = $response->json();
-        $messages = is_array($messages) && array_is_list($messages) ? $messages : [$messages];
-        $accepted = $response->successful()
-            && $messages !== []
-            && collect($messages)->every(fn ($message) => is_array($message)
-                && in_array(strtolower((string) ($message['status'] ?? '')), ['queued', 'pending', 'sent'], true));
+        $accepted = $response->successful() && filled($response->json('data.smsBatchId'));
 
         if (! $accepted) {
-            Log::warning('SMS provider rejected a notification.', $context + ['http_status' => $response->status()]);
+            Log::warning('TextBee rejected a notification.', $context + ['http_status' => $response->status()]);
         }
 
         return $accepted;

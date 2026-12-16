@@ -31,8 +31,8 @@
 <h2 class="mt-8 text-xl font-semibold">Services we use</h2>
 <ul class="list-disc space-y-1 pl-6">
     <li>AI providers (Google Gemini and Groq): the AI Chatbot, category suggestions, and severity ratings send the text you write (chat messages and report descriptions) to one or both of these providers for processing. If one is unavailable, the other is used. Do not include information you do not want shared this way.</li>
-    <li>Semaphore: if staff opt in to SMS case alerts, Semaphore processes their verified phone number, a verification code, and generic alert messages. Alerts do not include report details. Staff can turn alerts off in their profile.</li>
-    <li>Semaphore: kung mag-opt in ang kawani sa mga SMS alerto sa kaso, ipoproseso nito ang beripikadong numero, verification code, at pangkalahatang mensahe ng alerto. Walang detalye ng ulat sa mga alerto. Maaaring patayin ng kawani ang mga alerto sa kanilang profile.</li>
+    <li>TextBee: if staff opt in to SMS case alerts, TextBee processes their verified phone number, a verification code, and generic alert messages. Messages are sent through the paired Android phone and SIM and do not include report details. Staff can turn alerts off in their profile.</li>
+    <li>TextBee: kung mag-opt in ang kawani sa mga SMS alerto sa kaso, ipoproseso ng TextBee ang beripikadong numero, verification code, at pangkalahatang mensahe ng alerto. Ipinapadala ang mga mensahe sa pamamagitan ng naka-pares na Android phone at SIM at walang detalye ng ulat. Maaaring patayin ng kawani ang mga alerto sa kanilang profile.</li>
     <li>Wasmer: hosts the website and its database.</li>
     <li>CivicGuard serves the Figtree and Bitter typefaces from its own website; your browser does not need to contact a separate font provider.</li>
 </ul>
