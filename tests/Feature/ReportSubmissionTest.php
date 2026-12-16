@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AuditLog;
+use App\Models\CurfewLog;
 use App\Models\Report;
 use App\Models\ReportCategory;
 use App\Models\User;
@@ -29,6 +30,42 @@ test('residents see report writing guidance on the incident form', function () {
         ->assertSee('Required. Helps staff find the spot.')
         ->assertSee('id="use-location"', false)
         ->assertSee('id="use-location-label">Use current location</span>', false);
+});
+
+test('residents can report curfew concerns without creating a staff curfew log', function () {
+    $this->mock(AiRouter::class)
+        ->shouldReceive('generateText')
+        ->andReturn(null);
+
+    $resident = User::factory()->create(['role' => 'resident']);
+    $category = ReportCategory::firstOrCreate(
+        ['name' => 'Curfew Violation'],
+        ['default_severity' => 'high']
+    );
+
+    $this->actingAs($resident)
+        ->post(route('reports.store'), [
+            'category_id' => $category->id,
+            'description' => 'A person was outside during curfew near the community court.',
+            'location_text' => 'Near the community court',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('reports.index'));
+
+    expect(Report::query()->where('user_id', $resident->id)->value('category_id'))->toBe($category->id)
+        ->and(CurfewLog::query()->exists())->toBeFalse();
+});
+
+test('the report assistant offers browser voice input and photo capture with curfew privacy guidance', function () {
+    $resident = User::factory()->create(['role' => 'resident']);
+
+    $this->actingAs($resident)
+        ->get(route('reports.create'))
+        ->assertOk()
+        ->assertSee('id="chat-voice"', false)
+        ->assertSee("Voice dictation uses your browser's speech recognition")
+        ->assertSee("setAttribute('capture', 'environment')", false)
+        ->assertSee(__("For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details."));
 });
 
 test('a resident can submit an incident report and is sent to my reports', function () {

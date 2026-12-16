@@ -148,12 +148,17 @@
                 <div class="cg-chat-composer border-t border-stone-200 bg-white p-3 dark:border-gray-700 dark:bg-gray-900 sm:px-5 sm:py-4">
                     <form id="chat-form" class="flex items-end gap-2 rounded-2xl border border-stone-300 bg-stone-50 p-1.5 transition focus-within:border-maroon-700 focus-within:ring-2 focus-within:ring-maroon-700/15 dark:border-gray-600 dark:bg-gray-800 dark:focus-within:border-[#d28b9b]">
                     <textarea id="chat-input" rows="1" maxlength="1000" enterkeyhint="send" aria-label="{{ __('Describe your concern or ask a question') }}" placeholder="{{ __('Type your message...') }}" class="min-h-[48px] max-h-32 min-w-0 flex-1 resize-none overflow-y-hidden border-0 bg-transparent px-3 py-3 leading-5 text-gray-900 outline-none ring-0 placeholder:text-gray-500 focus:border-0 focus:ring-0 dark:text-gray-100 dark:placeholder:text-gray-400" style="height:48px" autocomplete="off"></textarea>
+                    <button type="button" id="chat-voice" class="cg-motion-lift inline-flex h-11 w-11 min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-stone-300 bg-white p-0 text-maroon-800 transition duration-[var(--cg-motion-interaction)] hover:bg-rose-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 dark:border-gray-600 dark:bg-gray-800 dark:text-white dark:hover:bg-gray-700" aria-label="{{ __('Start voice input') }}" aria-describedby="chat-voice-notice" aria-pressed="false" title="{{ __('Start voice input') }}">
+                        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path stroke-linecap="round" stroke-linejoin="round" d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+                    </button>
                     <button type="submit" id="chat-send" class="cg-motion-lift inline-flex h-11 w-11 min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-maroon-800 p-0 text-white shadow-sm transition duration-[var(--cg-motion-interaction)] hover:bg-maroon-900 active:scale-[.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 disabled:cursor-wait disabled:opacity-60" aria-label="{{ __('Send') }}" aria-busy="false">
                         <span id="chat-send-label" class="sr-only">{{ __('Send') }}</span>
                         <span id="chat-send-icon" aria-hidden="true"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg></span>
                         <span id="chat-send-spinner" class="hidden items-center justify-center gap-1" role="status"><span class="inline-flex items-center gap-1" aria-hidden="true"><span class="send-loading-dot"></span><span class="send-loading-dot"></span><span class="send-loading-dot"></span></span><span class="sr-only">{{ __('Sending...') }}</span></span>
                     </button>
                     </form>
+                    <p id="chat-voice-notice" class="mt-2 px-1 text-[11px] leading-4 text-stone-500 dark:text-gray-400">{{ __("Voice dictation uses your browser's speech recognition. Your browser may process the audio; CivicGuard does not store audio. Review the text before sending.") }}</p>
+                    <p id="chat-voice-status" class="mt-1 min-h-4 px-1 text-xs text-gray-700 dark:text-gray-300" role="status" aria-live="polite"></p>
                     <p class="mt-2 px-1 text-[11px] leading-4 text-stone-500 dark:text-gray-400"><span class="hidden sm:inline">{{ __('Enter to send') }} · {{ __('Shift+Enter for a new line') }} · </span>{{ __('Reports are reviewed by staff and are not answered instantly.') }}</p>
                 </div>
         </div>
@@ -166,6 +171,20 @@
         const input = document.getElementById('chat-input');
         const sendBtn = document.getElementById('chat-send');
         const sendButtonLabels = {{ Js::from(['send' => __('Send'), 'sending' => __('Sending...')]) }};
+        const voiceText = {{ Js::from([
+            'start' => __('Start voice input'),
+            'stop' => __('Stop voice input'),
+            'listening' => __('Listening. Speak now.'),
+            'added' => __('Voice input added. Review the text before sending.'),
+            'noSpeech' => __('No speech was detected. Please try again or type your message.'),
+            'permission' => __('Microphone permission was denied. Allow microphone access or type your message.'),
+            'noMicrophone' => __('No microphone is available. You can type your message instead.'),
+            'unavailable' => __('Voice recognition is unavailable. Please try again or type your message.'),
+            'error' => __('Voice input stopped. You can try again or type your message.'),
+        ]) }};
+        const voiceButton = document.getElementById('chat-voice');
+        const voiceStatus = document.getElementById('chat-voice-status');
+        const voiceNotice = document.getElementById('chat-voice-notice');
         const log = document.getElementById('chat-log');
         let chatScrollFrame = null;
         const providerAttributions = {{ Js::from([
@@ -218,12 +237,15 @@
             'cancel' => __('Cancel'),
             'editRequired' => __('Enter a description and location to continue.'),
             'photoQuestion' => __('Add photo (optional)'),
-            'addPhoto' => __('Choose photo'),
+            'takePhoto' => __('Take photo'),
+            'choosePhoto' => __('Choose photo'),
             'changePhoto' => __('Change photo'),
             'removePhoto' => __('Remove photo'),
             'photoSelected' => __('Photo selected'),
             'photoTypeError' => __('Choose a JPG, PNG, or WebP image.'),
             'photoSizeError' => __('The photo must be 5 MB or smaller.'),
+            'curfewCategory' => 'Curfew Violation',
+            'curfewNotice' => __("For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details."),
             'categories' => $categories->map(fn ($category) => ['id' => $category->id, 'name' => $category->name])->values(),
             'description' => __('What happened?'),
             'location' => __('Location'),
@@ -243,6 +265,86 @@
             const height = Math.min(input.scrollHeight, maxHeight);
             input.style.height = height + 'px';
             input.style.overflowY = input.scrollHeight > maxHeight ? 'auto' : 'hidden';
+        }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let speechRecognition = null;
+        let voiceListening = false;
+        let voiceHadResult = false;
+        let voiceHadError = false;
+
+        if (SpeechRecognition) {
+            speechRecognition = new SpeechRecognition();
+            speechRecognition.lang = {{ Js::from(app()->getLocale() === 'tl' ? 'fil-PH' : 'en-PH') }};
+            speechRecognition.continuous = false;
+            speechRecognition.interimResults = false;
+
+            speechRecognition.onstart = () => {
+                voiceListening = true;
+                voiceStatus.textContent = voiceText.listening;
+                voiceButton.setAttribute('aria-pressed', 'true');
+                voiceButton.setAttribute('aria-label', voiceText.stop);
+                voiceButton.title = voiceText.stop;
+            };
+            speechRecognition.onresult = (event) => {
+                const transcript = Array.from(event.results)
+                    .map((result) => result[0]?.transcript || '')
+                    .join(' ')
+                    .trim();
+                if (!transcript) return;
+
+                const currentText = input.value.trim();
+                input.value = `${currentText ? `${currentText} ` : ''}${transcript}`.slice(0, input.maxLength);
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+                voiceHadResult = true;
+                voiceStatus.textContent = voiceText.added;
+                input.focus();
+            };
+            speechRecognition.onerror = (event) => {
+                voiceHadError = true;
+                voiceStatus.textContent = event.error === 'not-allowed' || event.error === 'service-not-allowed'
+                    ? voiceText.permission
+                    : event.error === 'audio-capture'
+                        ? voiceText.noMicrophone
+                        : event.error === 'no-speech'
+                            ? voiceText.noSpeech
+                        : event.error === 'aborted'
+                            ? voiceText.error
+                                : voiceText.unavailable;
+            };
+            speechRecognition.onend = () => {
+                voiceListening = false;
+                voiceButton.setAttribute('aria-pressed', 'false');
+                voiceButton.setAttribute('aria-label', voiceText.start);
+                voiceButton.title = voiceText.start;
+                if (!voiceHadResult && !voiceHadError) voiceStatus.textContent = voiceText.noSpeech;
+            };
+
+            voiceButton.addEventListener('click', () => {
+                if (voiceListening) {
+                    try {
+                        speechRecognition.stop();
+                    } catch {
+                        voiceListening = false;
+                        voiceStatus.textContent = voiceText.unavailable;
+                    }
+                    return;
+                }
+
+                voiceHadResult = false;
+                voiceHadError = false;
+                try {
+                    speechRecognition.start();
+                    voiceListening = true;
+                    voiceStatus.textContent = voiceText.listening;
+                } catch {
+                    voiceListening = false;
+                    voiceStatus.textContent = voiceText.unavailable;
+                }
+            });
+        } else {
+            voiceButton.hidden = true;
+            voiceNotice.hidden = true;
         }
 
         function addMessage(text, who) {
@@ -328,6 +430,14 @@
             heading.appendChild(categoryLine);
             card.appendChild(heading);
 
+            if (data.category_name === reviewText.curfewCategory) {
+                const curfewNotice = document.createElement('p');
+                curfewNotice.className = 'text-sm leading-5 text-white/90';
+                curfewNotice.setAttribute('role', 'note');
+                curfewNotice.textContent = reviewText.curfewNotice;
+                card.appendChild(curfewNotice);
+            }
+
             const detailValues = {};
             const fields = [
                 [reviewText.description, data.description],
@@ -359,8 +469,20 @@
             photoInput.accept = 'image/jpeg,image/png,image/webp';
             photoInput.className = 'sr-only';
             photoInput.tabIndex = -1;
+            const cameraInput = document.createElement('input');
+            cameraInput.type = 'file';
+            cameraInput.accept = 'image/jpeg,image/png,image/webp';
+            cameraInput.setAttribute('capture', 'environment');
+            cameraInput.className = 'sr-only';
+            cameraInput.tabIndex = -1;
             const photoActions = document.createElement('div');
-            photoActions.className = 'flex items-center gap-3';
+            photoActions.className = 'flex flex-wrap items-center gap-2';
+            const cameraBtn = document.createElement('button');
+            cameraBtn.type = 'button';
+            cameraBtn.className = 'inline-flex min-h-10 items-center rounded-lg border border-white/70 bg-[#fffdf9] px-3 text-sm font-semibold text-maroon-900 transition-colors hover:bg-[#f4e9e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+            cameraBtn.textContent = reviewText.takePhoto;
+            cameraBtn.setAttribute('aria-label', reviewText.takePhoto);
+            cameraBtn.onclick = () => cameraInput.click();
             const pickPhotoBtn = document.createElement('button');
             pickPhotoBtn.type = 'button';
             pickPhotoBtn.className = 'inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/70 bg-[#fffdf9] px-3 text-sm font-semibold text-maroon-900 transition-colors hover:bg-[#f4e9e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
@@ -369,9 +491,9 @@
             pickPhotoIcon.setAttribute('aria-hidden', 'true');
             pickPhotoIcon.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15V4m0 0L8 8m4-4 4 4M5 14v5h14v-5"/></svg>';
             const pickPhotoLabel = document.createElement('span');
-            pickPhotoLabel.textContent = reviewText.addPhoto;
+            pickPhotoLabel.textContent = reviewText.choosePhoto;
             pickPhotoBtn.append(pickPhotoIcon, pickPhotoLabel);
-            pickPhotoBtn.setAttribute('aria-label', reviewText.addPhoto);
+            pickPhotoBtn.setAttribute('aria-label', reviewText.choosePhoto);
             const setPickPhotoLabel = (label) => {
                 pickPhotoLabel.textContent = label;
                 pickPhotoBtn.setAttribute('aria-label', label);
@@ -425,6 +547,7 @@
                 photoPreview.classList.remove('chat-photo-preview-enter');
                 photoPreview.classList.add('chat-photo-preview-leave');
                 photoInput.value = '';
+                cameraInput.value = '';
                 data.photo = null;
                 photoError.hidden = true;
                 window.setTimeout(() => {
@@ -433,7 +556,7 @@
                     previewImage.removeAttribute('src');
                     photoPreview.classList.add('hidden');
                     photoPreview.classList.remove('chat-photo-preview-leave');
-                    setPickPhotoLabel(reviewText.addPhoto);
+                    setPickPhotoLabel(reviewText.choosePhoto);
                     pickPhotoBtn.disabled = false;
                     removePhotoBtn.disabled = false;
                     pickPhotoBtn.classList.remove('chat-photo-button-updated');
@@ -444,22 +567,23 @@
             photoMeta.append(photoFileLabel, removePhotoBtn);
             photoPreview.append(photoStage, photoMeta);
 
-            photoInput.addEventListener('change', () => {
-                const file = photoInput.files?.[0];
+            const handlePhotoChange = (event) => {
+                const file = event.currentTarget.files?.[0];
                 if (!file) return;
                 if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
                     photoError.textContent = reviewText.photoTypeError;
                     photoError.hidden = false;
-                    photoInput.value = '';
+                    event.currentTarget.value = '';
                     return;
                 }
                 if (file.size > 5 * 1024 * 1024) {
                     photoError.textContent = reviewText.photoSizeError;
                     photoError.hidden = false;
-                    photoInput.value = '';
+                    event.currentTarget.value = '';
                     return;
                 }
 
+                event.currentTarget.value = '';
                 if (photoPreviewUrl) URL.revokeObjectURL(photoPreviewUrl);
                 data.photo = file;
                 photoPreviewUrl = URL.createObjectURL(file);
@@ -475,9 +599,11 @@
                 void pickPhotoBtn.offsetWidth;
                 pickPhotoBtn.classList.add('chat-photo-button-updated');
                 photoError.hidden = true;
-            });
+            };
+            photoInput.addEventListener('change', handlePhotoChange);
+            cameraInput.addEventListener('change', handlePhotoChange);
 
-            photoActions.append(pickPhotoBtn, photoInput);
+            photoActions.append(cameraBtn, cameraInput, pickPhotoBtn, photoInput);
             photoControls.append(photoQuestion, photoActions);
             photoSection.append(photoControls, photoError, photoPreview);
             detailsView.appendChild(photoSection);

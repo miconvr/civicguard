@@ -46,7 +46,7 @@ class ChatbotController extends Controller
             ."- How can I track my report? Open My Reports after signing in to see whether it is Pending, In Progress, or Resolved.\n"
             ."- What do the urgency levels mean? Low, Moderate, High, and Critical help officials prioritize responses.\n"
             ."- What should I do during an emergency? Contact barangay officials or emergency authorities immediately; do not wait for the app.\n"
-            ."- How are curfew violations recorded? Authorized tanods log the minor's details, guardian information, apprehension location, prior violations, and notes.";
+            ."- How do residents report a curfew concern? Submit a normal Curfew Violation report describing observed facts and location. Do not include a minor's name or identifying details. Structured curfew records are entered by authorized tanods.";
 
         $systemPrompt = "You are CivicGuard's AI chatbot, helping residents file incident reports through conversation. "
             .'The resident\'s latest message is classified as '.$languageHint.'. Reply in that language for this turn. If it is English, answer in English even when the incident category is Dispute or the conversation history contains Tagalog examples. If the latest message is a short answer with no clear language clues, continue in the language used in the resident\'s previous messages. Switch languages only when the resident does. Translate conversational replies and FAQ answers, but keep report category names exactly as listed and keep the hidden report JSON category value in its exact listed form. '
@@ -56,6 +56,7 @@ class ChatbotController extends Controller
             .'2) a description of what happened, '
             .'3) the location. '
             .'Infer the category from the meaning of the resident\'s description in English, Tagalog, or Taglish; do not ask the resident to name a category when the incident clearly identifies one. For example, a fight or argument between people, including "may nag-away dito", "nag-aaway sila", or "may nag-away sa amin", is Dispute. Loud neighbors, "maingay dito", "may nagingay dito", "may nag-iingay dito", loud music, or repeated noise is Noise Complaint. Loud public commotion or people causing a broader public disturbance is Public Disturbance; a roaming/stray dog or cat is Stray Animal; a curfew violation is Curfew Violation; damaging property or graffiti is Vandalism. Use only categories that exist in the list above, keep the exact English category name in the hidden JSON, and ask one short clarifying question if the meaning is genuinely unclear. Treat the category as a suggestion for the resident to review. '
+            .'For Curfew Violation reports, ask only for observed facts and location. Do not ask for a minor\'s name, guardian details, or other identifying information. '
             .'Keep every message short and friendly. For example, after a resident describes a fight in English, say "Thanks for the details. I’ll classify this as **"Dispute"**. Where exactly did it happen?". If they describe it in Tagalog, reply naturally in Tagalog, such as "Salamat po sa detalye. Iuuri ko ito bilang **"Dispute"**. Saan eksaktong nangyari ang insidente?" If it sounds like an active emergency, tell them to contact barangay officials or authorities immediately instead of continuing the form. '
             .'For the location stored in report JSON, extract the place name itself and omit leading location words or prepositions such as "sa", "nasa", "doon sa", "at", "in", or "on". For example, if the resident says "sa Rizal", store "Rizal"; if they say "sa Rizal Street", store "Rizal Street". Keep all words that belong to the place name, and do not guess or add details. '
             .'Once you have all three required pieces of information clearly, tell the resident in their language that the report details are ready and ask whether they would like to attach an optional photo. Tell them they can add it with the upload button in the review card. Do not wait for their answer about the photo; immediately after that short message, on a new line append exactly this hidden marker with the collected data as JSON (the resident will not see this marker, only your normal message): '
@@ -153,8 +154,8 @@ class ChatbotController extends Controller
 
         if (str_contains($message, 'curfew')) {
             return $tagalog
-                ? 'Itinatala ng mga awtorisadong tanod ang detalye ng menor de edad, impormasyon ng magulang o tagapag-alaga, lokasyon, mga naunang paglabag, at mga tala.'
-                : 'Authorized tanods record curfew violations with the minor\'s details, guardian information, location, prior violations, and notes.';
+                ? 'Maaari kang magsumite ng ulat na Curfew Violation gamit ang mga obserbasyon at lokasyon. Huwag ilagay ang pangalan o iba pang impormasyong makakakilala sa menor de edad. Mga awtorisadong tanod lamang ang nagtatala ng kumpletong curfew record.'
+                : 'You can submit a Curfew Violation report with what you observed and where. Do not include a minor\'s name or identifying details. Only authorized tanods enter structured curfew records.';
         }
 
         if (str_contains($message, 'how do i report') || str_contains($message, 'submit a report')) {

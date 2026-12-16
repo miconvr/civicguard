@@ -46,3 +46,17 @@ test('normal messages are not treated as emergencies', function () {
         ->assertOk()
         ->assertJsonMissing(['emergency' => true]);
 });
+
+test('residents get safe guidance for curfew reports', function () {
+    $this->mock(AiRouter::class)
+        ->shouldReceive('generateText')
+        ->once()
+        ->andReturn(null);
+
+    $resident = User::factory()->create(['role' => 'resident']);
+
+    $this->actingAs($resident)
+        ->postJson(route('chatbot.send'), ['message' => 'How do I report a curfew concern?'])
+        ->assertOk()
+        ->assertJsonPath('reply', "You can submit a Curfew Violation report with what you observed and where. Do not include a minor's name or identifying details. Only authorized tanods enter structured curfew records.");
+});
