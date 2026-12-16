@@ -202,7 +202,7 @@
     "No microphone is available. You can type your message instead.": "No microphone is available. You can type your message instead.",
     "Voice recognition is unavailable. Please try again or type your message.": "Voice recognition is unavailable. Please try again or type your message.",
     "Voice input stopped. You can try again or type your message.": "Voice input stopped. You can try again or type your message.",
-    "For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details.": "For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details.",
+    "For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details, or attach a photo that identifies them.": "For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details, or attach a photo that identifies them.",
     "We could not submit your report. Please try again.": "We could not submit your report. Please try again.",
     "Search actor, action, or description": "Search actor, action, or description",
     "Search audit logs": "Search audit logs",

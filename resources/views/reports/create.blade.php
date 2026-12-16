@@ -49,8 +49,8 @@
                     </button>
                 <form method="POST" action="{{ route('reports.store') }}" enctype="multipart/form-data" class="space-y-6"
                       x-data="{ cat: {{ Js::from((string) old('category_id', '')) }}, curfewCategoryId: {{ Js::from((string) ($categories->firstWhere('name', 'Curfew Violation')?->id ?? '')) }}, descs: {{ Js::from($categories->pluck('description', 'id')) }}, len: {{ strlen(old('description', '')) }}, preview: null, tooBig: false, suggested: false, suggestionError: false, timer: null,
-                          pick(e) { const f = e.target.files[0]; this.tooBig = f ? f.size > 5242880 : false; this.preview = f && !this.tooBig ? URL.createObjectURL(f) : null; if (this.tooBig) e.target.value = ''; },
-                          clearPhoto() { if (this.preview) URL.revokeObjectURL(this.preview); this.preview = null; this.tooBig = false; const i = document.getElementById('photo'); if (i) i.value = ''; },
+                          pick(e) { const f = e.target.files[0]; this.tooBig = f ? f.size > 5242880 : false; if (this.tooBig) { e.target.value = ''; return; } if (!f) return; if (this.preview) URL.revokeObjectURL(this.preview); this.preview = URL.createObjectURL(f); e.target.removeAttribute('capture'); },
+                          clearPhoto() { if (this.preview) URL.revokeObjectURL(this.preview); this.preview = null; this.tooBig = false; const i = document.getElementById('photo'); if (i) { i.value = ''; i.removeAttribute('capture'); } },
                           suggest(text) { if (this.cat || text.length < 20) return; clearTimeout(this.timer); this.suggestionError = false; this.timer = setTimeout(async () => { try { const r = await fetch('{{ route('reports.suggestCategory') }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify({ description: text }) }); if (!r.ok) throw new Error('Category suggestion request failed'); const d = await r.json(); if (d.category_id && !this.cat) { this.cat = String(d.category_id); this.suggested = true; } } catch (e) { this.suggestionError = true; } }, 1200); } }">
                     @csrf
 
@@ -70,7 +70,7 @@
                             @endforeach
                         </select>
                         <p class="mt-1 text-sm text-gray-600 dark:text-gray-400" x-show="cat && descs[cat]" x-text="descs[cat]"></p>
-                        <p class="mt-1 text-sm text-amber-800 dark:text-amber-200" x-show="cat && cat === curfewCategoryId" x-cloak role="note">{{ __("For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details.") }}</p>
+                        <p class="mt-1 text-sm text-amber-800 dark:text-amber-200" x-show="cat && cat === curfewCategoryId" x-cloak role="note">{{ __("For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details, or attach a photo that identifies them.") }}</p>
                         <p class="mt-1 text-sm font-medium text-maroon-700 dark:text-[#c27872]" x-show="suggested" x-cloak>{{ __('Suggested from your description. Change it if it is not right.') }}</p>
                         <p class="mt-1 text-sm text-amber-700 dark:text-amber-300" x-show="suggestionError" x-cloak role="status">{{ __('AI category suggestion is unavailable. Please choose a category yourself.') }}</p>
                         @error('category_id') <p class="cg-error" role="alert">{{ $message }}</p> @enderror
@@ -94,12 +94,16 @@
 
                     <div>
                         <span class="cg-label">{{ __('Photo (optional)') }}</span>
-                        <label for="photo" x-show="!preview" class="mt-1 flex min-h-[72px] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-gray-300 dark:border-gray-600 p-3 text-center text-sm text-gray-600 dark:text-gray-400 hover:bg-stone-100 dark:hover:bg-white/5 focus-within:ring-2 focus-within:ring-maroon-600 transition">
-                            <svg class="h-5 w-5 text-maroon-700 dark:text-[#c27872]" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/></svg>
-                            <span class="font-medium text-gray-800 dark:text-gray-200">{{ __('Tap to add a photo') }}</span>
-                            <span>{{ __('Images only, up to 5 MB') }}</span>
-                            <input id="photo" type="file" name="photo" accept="image/*" x-on:change="pick($event)" class="sr-only">
-                        </label>
+                        <div class="mt-1 flex flex-wrap gap-2">
+                            <input id="photo" x-ref="reportPhoto" type="file" name="photo" accept="image/jpeg,image/png,image/webp" x-on:change="pick($event)" class="sr-only">
+                            <button type="button" x-on:click="$refs.reportPhoto.removeAttribute('capture'); $refs.reportPhoto.click()" class="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800">
+                                {{ __('Choose photo') }}
+                            </button>
+                            <button type="button" x-on:click="$refs.reportPhoto.setAttribute('capture', 'environment'); $refs.reportPhoto.click()" class="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-maroon-700 dark:border-gray-600 dark:text-gray-200 dark:hover:bg-gray-800">
+                                {{ __('Take photo') }}
+                            </button>
+                        </div>
+                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">{{ __('Images only, up to 5 MB') }}</p>
                         <p class="cg-error" role="alert" x-show="tooBig" x-cloak>{{ __('That photo is larger than 5 MB. Please choose a smaller one.') }}</p>
                         <div x-show="preview" x-cloak class="relative mt-3 inline-block">
                             <img :src="preview" alt="{{ __('Photo preview') }}" class="max-h-48 rounded-lg border border-gray-200 dark:border-gray-700">

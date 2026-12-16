@@ -245,7 +245,7 @@
             'photoTypeError' => __('Choose a JPG, PNG, or WebP image.'),
             'photoSizeError' => __('The photo must be 5 MB or smaller.'),
             'curfewCategory' => 'Curfew Violation',
-            'curfewNotice' => __("For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details."),
+            'curfewNotice' => __("For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details, or attach a photo that identifies them."),
             'categories' => $categories->map(fn ($category) => ['id' => $category->id, 'name' => $category->name])->values(),
             'description' => __('What happened?'),
             'location' => __('Location'),

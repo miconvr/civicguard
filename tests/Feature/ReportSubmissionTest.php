@@ -64,8 +64,8 @@ test('the report assistant offers browser voice input and photo capture with cur
         ->assertOk()
         ->assertSee('id="chat-voice"', false)
         ->assertSee("Voice dictation uses your browser's speech recognition")
-        ->assertSee("setAttribute('capture', 'environment')", false)
-        ->assertSee(__("For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details."));
+        ->assertSee("\$refs.reportPhoto.setAttribute('capture', 'environment')", false)
+        ->assertSee(__("For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details, or attach a photo that identifies them."));
 });
 
 test('a resident can submit an incident report and is sent to my reports', function () {

@@ -375,7 +375,7 @@
     "No microphone is available. You can type your message instead.": "Walang mikroponong magagamit. Maaari mong i-type ang iyong mensahe.",
     "Voice recognition is unavailable. Please try again or type your message.": "Hindi magamit ang pagkilala sa boses. Subukan muli o i-type ang iyong mensahe.",
     "Voice input stopped. You can try again or type your message.": "Natigil ang pag-input gamit ang boses. Subukan muli o i-type ang iyong mensahe.",
-    "For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details.": "Para sa ulat tungkol sa curfew, ilarawan lamang ang iyong naobserbahan at kung saan ito nangyari. Huwag ilagay ang pangalan o iba pang impormasyong makakakilala sa menor de edad.",
+    "For curfew reports, describe only what you observed and where. Do not include a minor's name or identifying details, or attach a photo that identifies them.": "Para sa ulat tungkol sa curfew, ilarawan lamang ang iyong naobserbahan at kung saan ito nangyari. Huwag ilagay ang pangalan o iba pang impormasyong makakakilala sa menor de edad o maglakip ng larawang makakakilala sa kanya.",
     "We could not submit your report. Please try again.": "Hindi naisumite ang iyong ulat. Pakisubukan muli.",
     "Search actor, action, or description": "Hanapin ang gumawa, aksyon, o detalye",
     "Search audit logs": "Maghanap sa talaan ng aktibidad",
