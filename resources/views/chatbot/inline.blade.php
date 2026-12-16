@@ -479,8 +479,14 @@
             photoActions.className = 'flex flex-wrap items-center gap-2';
             const cameraBtn = document.createElement('button');
             cameraBtn.type = 'button';
-            cameraBtn.className = 'inline-flex min-h-10 items-center rounded-lg border border-white/70 bg-[#fffdf9] px-3 text-sm font-semibold text-maroon-900 transition-colors hover:bg-[#f4e9e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
-            cameraBtn.textContent = reviewText.takePhoto;
+            cameraBtn.className = 'inline-flex min-h-10 items-center gap-2 rounded-lg border border-white/70 bg-[#fffdf9] px-3 text-sm font-semibold text-maroon-900 transition-colors hover:bg-[#f4e9e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
+            const cameraIcon = document.createElement('span');
+            cameraIcon.className = 'inline-flex h-4 w-4 items-center justify-center';
+            cameraIcon.setAttribute('aria-hidden', 'true');
+            cameraIcon.innerHTML = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8Z"/><circle cx="12" cy="13" r="3"/></svg>';
+            const cameraLabel = document.createElement('span');
+            cameraLabel.textContent = reviewText.takePhoto;
+            cameraBtn.append(cameraIcon, cameraLabel);
             cameraBtn.setAttribute('aria-label', reviewText.takePhoto);
             cameraBtn.onclick = () => cameraInput.click();
             const pickPhotoBtn = document.createElement('button');
