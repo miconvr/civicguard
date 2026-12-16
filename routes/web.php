@@ -19,6 +19,7 @@ use App\Http\Controllers\ProfilePhotoController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportPhotoController;
 use App\Http\Controllers\ResidentVerificationController;
+use App\Http\Controllers\StaffSmsPreferenceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -48,6 +49,18 @@ Route::middleware('auth')->group(function () {
     Route::post('/profile/verification', [ResidentVerificationController::class, 'store'])->name('profile.verification.store')->middleware('throttle:5,1');
     Route::get('/profile/verification', [ResidentVerificationController::class, 'show'])->name('profile.verification.show')->middleware('role:resident');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+Route::middleware(['auth', 'role:tanod,official,admin'])->group(function () {
+    Route::post('/profile/sms/verification-code', [StaffSmsPreferenceController::class, 'sendVerificationCode'])
+        ->middleware('throttle:3,15')
+        ->name('profile.sms.send-code');
+    Route::post('/profile/sms/verify', [StaffSmsPreferenceController::class, 'verify'])
+        ->middleware('throttle:10,15')
+        ->name('profile.sms.verify');
+    Route::patch('/profile/sms-preferences', [StaffSmsPreferenceController::class, 'update'])
+        ->middleware('throttle:10,1')
+        ->name('profile.sms.update');
 });
 
 Route::middleware(['auth', 'role:admin,official'])->prefix('admin')->name('admin.')->group(function () {

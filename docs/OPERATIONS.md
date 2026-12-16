@@ -29,3 +29,7 @@ Verification proof images are removed after a decision by the application. Avoid
 ## Live service monitoring
 
 The app exposes `/up` for availability checks. It also returns a `Server-Timing` header and logs slow requests with route name, HTTP method, status, and duration only. A random 10% sample of main-interface visits sends browser timing measurements to the app logs using a broad page group, without account IDs, URLs, or form contents. Set `SLOW_REQUEST_THRESHOLD_MS` to tune the warning threshold (default 1500 ms). GitHub sends workflow failure notifications according to each maintainer's notification settings.
+
+## Optional staff SMS alerts
+
+SMS alerts use Semaphore's Philippine SMS API. Add `SEMAPHORE_API_KEY` to the Wasmer app's secret environment settings, and optionally set `SEMAPHORE_SENDER_NAME` to an active sender name. The API key is not stored in the repository. Staff must verify a mobile number and explicitly enable SMS case alerts in Profile. Tanods receive alerts only when reports are assigned to them; opted-in admins and officials receive a generic alert when a new report needs review. Messages omit report details. Delivery failures are logged without phone numbers or message contents; assignment screens also show a warning when an alert request fails.

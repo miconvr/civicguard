@@ -14,6 +14,14 @@
                 </div>
             </div>
 
+            @if ($user->isStaff())
+                <div class="cg-card p-4 sm:p-8">
+                    <div class="max-w-xl">
+                        @include('profile.partials.staff-sms-preferences')
+                    </div>
+                </div>
+            @endif
+
             @if ($user->role === 'admin')
                 <div class="cg-card p-4 sm:p-8">
                     <div class="max-w-3xl">

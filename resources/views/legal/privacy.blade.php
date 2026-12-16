@@ -1,6 +1,6 @@
 @extends('legal.layout')
 @section('title', 'Privacy Policy')
-@section('updated', 'October 23, 2026')
+@section('updated', 'December 17, 2026')
 @section('content')
 <p>CivicGuard is an incident reporting system for Barangay Maimpis, City of San Fernando, Pampanga. This policy explains what personal data we collect and how we handle it, in line with the Data Privacy Act of 2012 (Republic Act 10173).</p>
 
@@ -14,6 +14,8 @@
     <li>Chat messages you send to the AI Chatbot.</li>
     <li>If you use voice dictation, your browser's speech-recognition feature processes audio into text. Depending on your browser, its vendor may process the audio. CivicGuard does not receive or store the audio; the recognized text is sent to AI providers only if you choose to send it.</li>
     <li>Activity records: actions such as filing, assigning, or resolving a report, kept in an audit log.</li>
+    <li>For staff who opt in: a verified mobile number and SMS alert preference.</li>
+    <li>Para sa kawani na mag-o-opt in: beripikadong mobile number at kagustuhan sa mga SMS alerto.</li>
     <li>For a random 10% sample of visits to the main CivicGuard interface, basic browser timing measurements (time to first byte, largest contentful paint, interaction delay, and layout shift) and a broad page group. These measurements do not include your account, the page URL, report contents, or form entries.</li>
     <li>For barangay tanods only: curfew records about minors, which staff enter themselves.</li>
     <li>If you request resident verification: an image showing your name and Maimpis residence, plus the time you agreed to its review. Please cover ID numbers, QR codes, birth dates, and unrelated details.</li>
@@ -29,6 +31,8 @@
 <h2 class="mt-8 text-xl font-semibold">Services we use</h2>
 <ul class="list-disc space-y-1 pl-6">
     <li>AI providers (Google Gemini and Groq): the AI Chatbot, category suggestions, and severity ratings send the text you write (chat messages and report descriptions) to one or both of these providers for processing. If one is unavailable, the other is used. Do not include information you do not want shared this way.</li>
+    <li>Semaphore: if staff opt in to SMS case alerts, Semaphore processes their verified phone number, a verification code, and generic alert messages. Alerts do not include report details. Staff can turn alerts off in their profile.</li>
+    <li>Semaphore: kung mag-opt in ang kawani sa mga SMS alerto sa kaso, ipoproseso nito ang beripikadong numero, verification code, at pangkalahatang mensahe ng alerto. Walang detalye ng ulat sa mga alerto. Maaaring patayin ng kawani ang mga alerto sa kanilang profile.</li>
     <li>Wasmer: hosts the website and its database.</li>
     <li>CivicGuard serves the Figtree and Bitter typefaces from its own website; your browser does not need to contact a separate font provider.</li>
 </ul>

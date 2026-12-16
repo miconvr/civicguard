@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+    'semaphore' => [
+        'api_key' => env('SEMAPHORE_API_KEY'),
+        'sender_name' => env('SEMAPHORE_SENDER_NAME'),
+    ],
+
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
     ],

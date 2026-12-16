@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\CaseAssignment;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\SemaphoreSmsService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -128,7 +129,7 @@ class DashboardController extends Controller
         return redirect()->back()->with('status', __('Report status updated.'));
     }
 
-    public function updateQueueReport(Request $request, Report $report)
+    public function updateQueueReport(Request $request, Report $report, SemaphoreSmsService $sms)
     {
         $actor = $request->user();
         abort_unless($report->isVisibleTo($actor), 403);
@@ -165,7 +166,9 @@ class DashboardController extends Controller
         $validated = $request->validate($rules);
         $report->loadMissing('category');
 
-        DB::transaction(function () use ($actor, $canManage, $report, $validated) {
+        $assignedTanodId = null;
+
+        DB::transaction(function () use ($actor, $canManage, $report, $validated, &$assignedTanodId) {
             if (isset($validated['severity']) && $report->severity !== $validated['severity']) {
                 $from = $report->severity;
                 $report->severity = $validated['severity'];
@@ -218,6 +221,7 @@ class DashboardController extends Controller
                 $previousAssigneeId = $report->assigned_to ? (int) $report->assigned_to : null;
 
                 if ($previousAssigneeId !== (int) $tanod->id) {
+                    $assignedTanodId = (int) $tanod->id;
                     $report->assigned_to = $tanod->id;
                     CaseAssignment::create([
                         'report_id' => $report->id,
@@ -251,6 +255,14 @@ class DashboardController extends Controller
             $report->save();
         });
 
+        if ($assignedTanodId) {
+            $smsSent = $sms->notifyAssignedTanod(User::findOrFail($assignedTanodId), $report->id);
+
+            if ($smsSent === false) {
+                return redirect()->back()->with('error', __('Report updated, but the SMS alert could not be sent. Please check SMS configuration.'));
+            }
+        }
+
         return redirect()->back()->with('status', __('Report changes saved.'));
     }
 
@@ -281,7 +293,7 @@ class DashboardController extends Controller
         return redirect()->back()->with('status', __('Severity updated.'));
     }
 
-    public function assign(Request $request, Report $report)
+    public function assign(Request $request, Report $report, SemaphoreSmsService $sms)
     {
         $validated = $request->validate([
             'assigned_to' => ['required', Rule::exists('users', 'id')->where('role', 'tanod')],
@@ -312,6 +324,8 @@ class DashboardController extends Controller
             ],
         ]);
 
+        $smsSent = null;
+
         if ($previousAssigneeId !== (int) $assignedTanod->id) {
             AppNotification::create([
                 'user_id' => $assignedTanod->id,
@@ -324,6 +338,12 @@ class DashboardController extends Controller
                 'report_id' => $report->id,
                 'message' => __('A tanod has been assigned to your report: :name.', ['name' => $assignedTanod->name]),
             ]);
+
+            $smsSent = $sms->notifyAssignedTanod($assignedTanod, $report->id);
+        }
+
+        if ($smsSent === false) {
+            return redirect()->back()->with('error', __('Tanod assigned, but the SMS alert could not be sent. Please check SMS configuration.'));
         }
 
         return redirect()->back()->with('status', __('Tanod assigned successfully.'));

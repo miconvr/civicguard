@@ -8,6 +8,7 @@ use App\Models\Report;
 use App\Models\ReportCategory;
 use App\Models\User;
 use App\Services\AiRouter;
+use App\Services\SemaphoreSmsService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class ReportController extends Controller
         return view('reports.create', compact('categories'));
     }
 
-    public function store(Request $request, AiRouter $ai)
+    public function store(Request $request, AiRouter $ai, SemaphoreSmsService $sms)
     {
         $validated = $request->validate([
             'category_id' => ['required', 'exists:report_categories,id'],
@@ -73,6 +74,8 @@ class ReportController extends Controller
                 'severity_source' => $this->severitySource ?? 'keyword rules',
             ],
         ]);
+
+        $sms->notifyNewReport($report->id);
 
         if ($request->expectsJson()) {
             return response()->json([

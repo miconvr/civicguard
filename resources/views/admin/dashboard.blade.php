@@ -14,6 +14,12 @@
                 </div>
             @endif
 
+            @if (session('error'))
+                <div role="alert" class="font-medium text-sm text-red-800 bg-red-50 dark:bg-red-900/30 dark:text-red-300 px-4 py-3 rounded-lg">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             {{-- Summary cards (each one is a filter) --}}
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 @foreach ([

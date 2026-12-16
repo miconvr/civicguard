@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Services\SemaphoreSmsService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
+
+class StaffSmsPreferenceController extends Controller
+{
+    public function sendVerificationCode(Request $request, SemaphoreSmsService $sms): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isStaff(), 403);
+
+        $validated = $request->validate([
+            'phone_number' => ['required', 'string', 'max:20'],
+        ]);
+        $phoneNumber = $sms->normalizePhilippineMobileNumber($validated['phone_number']);
+
+        if (! $phoneNumber) {
+            return back()->withErrors(['phone_number' => __('Enter a valid Philippine mobile number.')])->withInput();
+        }
+
+        if (! $sms->isConfigured()) {
+            return back()->withErrors(['phone_number' => __('SMS verification is not configured. Please contact an administrator.')])->withInput();
+        }
+
+        $code = (string) random_int(100000, 999999);
+
+        if (! $sms->sendVerificationCode($phoneNumber, $code, $user->id)) {
+            return back()->withErrors(['phone_number' => __('We could not send a verification code. Please try again later.')])->withInput();
+        }
+
+        Cache::put($this->challengeKey($user->id), [
+            'phone_number' => $phoneNumber,
+            'code_hash' => Hash::make($code),
+            'expires_at' => now()->addMinutes(5)->timestamp,
+            'attempts' => 0,
+        ], now()->addMinutes(5));
+
+        return back()->with('sms_verification_pending', true)->with('sms_status', __('Verification code sent. It expires in 5 minutes.'));
+    }
+
+    public function verify(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isStaff(), 403);
+
+        $validated = $request->validate([
+            'code' => ['required', 'digits:6'],
+        ]);
+        $key = $this->challengeKey($user->id);
+        $challenge = Cache::get($key);
+        $validChallenge = is_array($challenge)
+            && isset($challenge['phone_number'], $challenge['code_hash'], $challenge['expires_at'], $challenge['attempts'])
+            && is_string($challenge['phone_number'])
+            && is_string($challenge['code_hash'])
+            && is_int($challenge['expires_at'])
+            && is_int($challenge['attempts']);
+
+        if (! $validChallenge || $challenge['expires_at'] <= now()->timestamp) {
+            Cache::forget($key);
+
+            return back()->withErrors(['code' => __('That verification code expired. Request a new one.')])->with('sms_verification_pending', true);
+        }
+
+        if ($challenge['attempts'] >= 5) {
+            Cache::forget($key);
+
+            return back()->withErrors(['code' => __('Too many incorrect codes. Request a new one.')]);
+        }
+
+        if (! Hash::check($validated['code'], $challenge['code_hash'])) {
+            $challenge['attempts']++;
+            $remainingSeconds = max(1, $challenge['expires_at'] - now()->timestamp);
+
+            if ($challenge['attempts'] >= 5) {
+                Cache::forget($key);
+            } else {
+                Cache::put($key, $challenge, $remainingSeconds);
+            }
+
+            return back()->withErrors(['code' => __('That verification code is incorrect.')])->with('sms_verification_pending', true);
+        }
+
+        $user->forceFill([
+            'phone_number' => $challenge['phone_number'],
+            'phone_number_verified_at' => now(),
+            'sms_case_alerts_enabled' => false,
+        ])->save();
+        Cache::forget($key);
+
+        return back()->with('sms_status', __('Phone number verified. Save your SMS preference to enable case alerts.'));
+    }
+
+    public function update(Request $request, SemaphoreSmsService $sms): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user->isStaff(), 403);
+
+        $validated = $request->validate([
+            'sms_case_alerts_enabled' => ['nullable', 'boolean'],
+        ]);
+        $enabled = (bool) ($validated['sms_case_alerts_enabled'] ?? false);
+
+        if ($enabled && (! $user->phone_number || ! $user->phone_number_verified_at)) {
+            return back()->withErrors(['sms_case_alerts_enabled' => __('Verify a phone number before enabling SMS alerts.')]);
+        }
+
+        if ($enabled && ! $sms->isConfigured()) {
+            return back()->withErrors(['sms_case_alerts_enabled' => __('SMS alerts are not configured. Please contact an administrator.')]);
+        }
+
+        $user->forceFill(['sms_case_alerts_enabled' => $enabled])->save();
+
+        return back()->with('sms_status', $enabled
+            ? __('SMS case alerts enabled.')
+            : __('SMS case alerts disabled.'));
+    }
+
+    private function challengeKey(int $userId): string
+    {
+        return 'staff-sms-verification:'.$userId;
+    }
+}
