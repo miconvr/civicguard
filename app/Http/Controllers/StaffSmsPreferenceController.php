@@ -55,16 +55,20 @@ class StaffSmsPreferenceController extends Controller
             return back()->withErrors(['phone_number' => $message])->withInput();
         }
 
+        $expiresAt = now()->addMinutes(5);
+
         Cache::put($this->challengeKey($user->id), [
             'phone_number' => $phoneNumber,
             'code_hash' => Hash::make($code),
-            'expires_at' => now()->addMinutes(5)->timestamp,
+            'expires_at' => $expiresAt->timestamp,
             'attempts' => 0,
-        ], now()->addMinutes(5));
+        ], $expiresAt);
         session()->put([
             'sms_verification_pending' => true,
             'sms_phone_number' => $phoneNumber,
+            'sms_verification_expires_at' => $expiresAt->timestamp,
         ]);
+        session()->forget(['sms_cooldown_message', 'sms_code_expired']);
 
         $message = __('TextBee accepted the request. The code expires in 5 minutes. If it does not arrive, check the TextBee message and gateway status.');
 
@@ -75,6 +79,7 @@ class StaffSmsPreferenceController extends Controller
                 'success' => true,
                 'pending' => true,
                 'phone_number' => $phoneNumber,
+                'expires_at' => $expiresAt->timestamp,
                 'message' => $message,
             ]);
         }
@@ -101,18 +106,24 @@ class StaffSmsPreferenceController extends Controller
 
         if (! $validChallenge || $challenge['expires_at'] <= now()->timestamp) {
             Cache::forget($key);
+            session()->forget(['sms_verification_pending', 'sms_phone_number', 'sms_verification_expires_at']);
             $message = __('That verification code expired. Request a new one.');
 
             if ($request->expectsJson()) {
-                return response()->json(['success' => false, 'pending' => true, 'errors' => ['code' => [$message]]], 422);
+                return response()->json([
+                    'success' => false,
+                    'pending' => false,
+                    'code_expired' => true,
+                    'errors' => ['code' => [$message]],
+                ], 422);
             }
 
-            return back()->withErrors(['code' => $message]);
+            return back()->withErrors(['code' => $message])->with('sms_code_expired', $message);
         }
 
         if ($challenge['attempts'] >= 5) {
             Cache::forget($key);
-            session()->forget(['sms_verification_pending', 'sms_phone_number']);
+            session()->forget(['sms_verification_pending', 'sms_phone_number', 'sms_verification_expires_at']);
             $message = __('Too many incorrect codes. Request a new one.');
 
             if ($request->expectsJson()) {
@@ -129,6 +140,7 @@ class StaffSmsPreferenceController extends Controller
 
             if (! $pending) {
                 Cache::forget($key);
+                session()->forget(['sms_verification_pending', 'sms_phone_number', 'sms_verification_expires_at']);
             } else {
                 Cache::put($key, $challenge, $remainingSeconds);
             }
@@ -148,7 +160,7 @@ class StaffSmsPreferenceController extends Controller
             'sms_case_alerts_enabled' => false,
         ])->save();
         Cache::forget($key);
-        session()->forget(['sms_verification_pending', 'sms_phone_number']);
+        session()->forget(['sms_verification_pending', 'sms_phone_number', 'sms_verification_expires_at']);
         $message = __('Phone number verified. Save your SMS preference to enable case alerts.');
 
         if ($request->expectsJson()) {

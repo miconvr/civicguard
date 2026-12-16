@@ -38,19 +38,31 @@ return Application::configure(basePath: dirname(__DIR__))
             }
 
             $message = __('Too many verification codes were requested. Wait 15 minutes before requesting another.');
-            $pending = (bool) $request->session()->get('sms_verification_pending');
+            $session = $request->session();
+            $hadPendingCode = (bool) $session->get('sms_verification_pending');
+            $expiresAt = $session->get('sms_verification_expires_at');
+            $pending = $hadPendingCode && is_int($expiresAt) && $expiresAt > now()->timestamp;
+            $codeExpired = $hadPendingCode && ! $pending;
+
+            if ($codeExpired) {
+                $session->forget(['sms_verification_pending', 'sms_phone_number', 'sms_verification_expires_at']);
+                $session->flash('sms_code_expired', __('That verification code expired. Request a new one.'));
+            }
 
             if ($request->expectsJson()) {
+                $session->flash('sms_cooldown_message', $message);
+
                 return response()->json([
                     'success' => false,
                     'pending' => $pending,
+                    'code_expired' => $codeExpired,
                     'message' => $message,
                     'errors' => ['phone_number' => [$message]],
                 ], 429);
             }
 
             return redirect()->route('profile.edit')
-                ->withErrors(['phone_number' => $message])
+                ->with('sms_cooldown_message', $message)
                 ->withInput($request->only('phone_number'));
         });
     })->create();

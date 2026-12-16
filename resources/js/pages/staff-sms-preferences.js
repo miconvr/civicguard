@@ -5,11 +5,16 @@ export function registerPage(Alpine) {
         phoneNumber: '',
         verified: false,
         verifiedNumber: '',
+        codeExpiresAt: 0,
+        codeExpired: false,
+        codeExpiredMessage: '',
+        codeExpiryTimer: null,
         smsEnabled: false,
         sending: false,
         verifying: false,
         saving: false,
         status: '',
+        rateLimitMessage: '',
         phoneError: '',
         codeError: '',
         saveError: '',
@@ -17,13 +22,18 @@ export function registerPage(Alpine) {
         init() {
             this.pending = this.$el.dataset.pending === 'true';
             this.pendingNumber = this.$el.dataset.pendingNumber || '';
+            this.codeExpiresAt = Number(this.$el.dataset.codeExpiresAt) || 0;
+            this.codeExpired = this.$el.dataset.codeExpired === 'true';
+            this.codeExpiredMessage = this.$el.dataset.codeExpiredMessage || '';
             this.phoneNumber = this.normalizePhoneNumber(this.$el.dataset.phoneNumber || '');
             this.verified = this.$el.dataset.verified === 'true';
             this.verifiedNumber = this.$el.dataset.verifiedNumber || '';
             this.smsEnabled = this.$el.dataset.smsEnabled === 'true';
             this.status = this.$el.dataset.status || '';
+            this.rateLimitMessage = this.$el.dataset.rateLimitMessage || '';
             this.phoneError = this.$el.dataset.phoneError || '';
             this.codeError = this.$el.dataset.codeError || '';
+            if (this.pending) this.scheduleCodeExpiry();
         },
 
         normalizePhoneNumber(value) {
@@ -53,19 +63,28 @@ export function registerPage(Alpine) {
             this.codeError = '';
             this.saveError = '';
             this.status = '';
+            this.rateLimitMessage = '';
 
             try {
                 const { response, data } = await submitForm(form);
 
                 if (!response.ok || !data.success) {
-                    this.phoneError = data.errors?.phone_number?.[0] || data.message || this.$el.dataset.sendError;
+                    if (response.status === 429) {
+                        this.rateLimitMessage = data.message || this.$el.dataset.rateLimitMessage || '';
+                    } else {
+                        this.phoneError = data.errors?.phone_number?.[0] || data.message || this.$el.dataset.sendError;
+                    }
                     if (typeof data.pending === 'boolean') this.pending = data.pending;
+                    if (data.code_expired === true) this.expireCode();
                     return;
                 }
 
                 this.pending = true;
                 this.pendingNumber = data.phone_number;
+                this.codeExpiresAt = Number(data.expires_at) || 0;
+                this.codeExpired = false;
                 this.status = data.message;
+                this.scheduleCodeExpiry();
                 this.$nextTick(() => this.$refs.code?.focus({ preventScroll: true }));
             } catch {
                 this.phoneError = this.$el.dataset.sendError;
@@ -86,13 +105,25 @@ export function registerPage(Alpine) {
 
                 if (!response.ok || !data.success) {
                     this.codeError = data.errors?.code?.[0] || data.message || this.$el.dataset.verifyError;
-                    if (typeof data.pending === 'boolean') this.pending = data.pending;
-                    if (!this.pending) this.phoneError = this.codeError;
+                    if (typeof data.pending === 'boolean') {
+                        this.pending = data.pending;
+
+                        if (!this.pending) {
+                            this.pendingNumber = '';
+                            this.codeExpiresAt = 0;
+                            this.clearCodeExpiryTimer();
+                        }
+                    }
+                    if (data.code_expired === true) this.codeExpired = true;
+                    if (!this.pending && data.code_expired !== true) this.phoneError = this.codeError;
                     return;
                 }
 
                 this.pending = false;
                 this.pendingNumber = '';
+                this.codeExpiresAt = 0;
+                this.codeExpired = false;
+                this.clearCodeExpiryTimer();
                 this.verified = true;
                 this.verifiedNumber = data.phone_number;
                 this.phoneNumber = this.normalizePhoneNumber(data.phone_number);
@@ -126,6 +157,37 @@ export function registerPage(Alpine) {
                 this.saveError = this.$el.dataset.saveError;
             } finally {
                 this.saving = false;
+            }
+        },
+
+        scheduleCodeExpiry() {
+            this.clearCodeExpiryTimer();
+
+            if (!this.pending) return;
+
+            const delay = this.codeExpiresAt * 1000 - Date.now();
+
+            if (delay <= 0) {
+                this.expireCode();
+                return;
+            }
+
+            this.codeExpiryTimer = window.setTimeout(() => this.expireCode(), delay);
+        },
+
+        expireCode() {
+            this.clearCodeExpiryTimer();
+            this.pending = false;
+            this.pendingNumber = '';
+            this.codeExpiresAt = 0;
+            this.codeExpired = true;
+            this.codeError = '';
+        },
+
+        clearCodeExpiryTimer() {
+            if (this.codeExpiryTimer !== null) {
+                window.clearTimeout(this.codeExpiryTimer);
+                this.codeExpiryTimer = null;
             }
         },
     }));

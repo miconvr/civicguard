@@ -23,6 +23,14 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        $session = $request->session();
+        $expiresAt = $session->get('sms_verification_expires_at');
+
+        if ((bool) $session->get('sms_verification_pending') && (! is_int($expiresAt) || $expiresAt <= now()->timestamp)) {
+            $session->forget(['sms_verification_pending', 'sms_phone_number', 'sms_verification_expires_at']);
+            $session->flash('sms_code_expired', __('That verification code expired. Request a new one.'));
+        }
+
         return view('profile.edit', [
             'user' => $request->user()->load('residentVerification'),
         ]);

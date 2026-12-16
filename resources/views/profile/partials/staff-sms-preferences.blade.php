@@ -16,6 +16,9 @@
     x-data="staffSmsPreferences"
     data-pending="{{ session('sms_verification_pending') ? 'true' : 'false' }}"
     data-pending-number="{{ session('sms_phone_number') }}"
+    data-code-expires-at="{{ session('sms_verification_expires_at', '') }}"
+    data-rate-limit-message="{{ session('sms_cooldown_message', '') }}"
+    data-code-expired="{{ session('sms_code_expired') ? 'true' : 'false' }}"
     data-phone-number="{{ $phoneNumberInput }}"
     data-verified="{{ $user->phone_number_verified_at ? 'true' : 'false' }}"
     data-verified-number="{{ $user->phone_number }}"
@@ -25,7 +28,8 @@
     data-code-error="{{ $errors->first('code') }}"
     data-save-error="{{ __('We could not save your SMS preference. Please try again.') }}"
     data-send-error="{{ __('We could not send a verification code. Please try again later.') }}"
-    data-verify-error="{{ __('We could not verify the code. Check your connection and try again.') }}">
+    data-verify-error="{{ __('We could not verify the code. Check your connection and try again.') }}"
+    data-code-expired-message="{{ __('That verification code expired. Request a new one.') }}">
     <header>
         <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100">{{ __('SMS case alerts') }}</h2>
         <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
@@ -33,28 +37,32 @@
         </p>
     </header>
 
-    <p x-show="status" @if (! session('sms_status')) x-cloak @endif role="status" class="mt-4 text-sm text-green-700 dark:text-green-300" x-text="status">{{ session('sms_status') }}</p>
-    <p id="sms-phone-error" x-show="phoneError" @if (! $errors->has('phone_number')) x-cloak @endif role="alert" class="mt-4 text-sm text-red-700 dark:text-red-400" x-text="phoneError">{{ $errors->first('phone_number') }}</p>
+    <p x-show="status" @if (! session('sms_status')) x-cloak @endif role="status" class="mt-3 text-sm text-green-700 dark:text-green-300" x-text="status">{{ session('sms_status') }}</p>
+    <p x-show="rateLimitMessage" @if (! session('sms_cooldown_message')) x-cloak @endif role="status" class="mt-3 border-l-2 border-amber-600 pl-3 text-sm text-amber-800 dark:text-amber-300" x-text="rateLimitMessage">{{ session('sms_cooldown_message') }}</p>
+    <p x-show="codeExpired" @if (! session('sms_code_expired')) x-cloak @endif role="status" class="mt-3 text-sm text-amber-800 dark:text-amber-300" x-text="codeExpiredMessage">{{ session('sms_code_expired') }}</p>
+    <p id="sms-phone-error" x-show="phoneError" @if (! $errors->has('phone_number')) x-cloak @endif role="alert" class="mt-3 text-sm text-red-700 dark:text-red-400" x-text="phoneError">{{ $errors->first('phone_number') }}</p>
 
-    <p x-show="pending && pendingNumber" @if (! session('sms_phone_number')) x-cloak @endif class="mt-4 text-sm text-gray-700 dark:text-gray-300">
+    <p x-show="pending && pendingNumber" @if (! session('sms_phone_number')) x-cloak @endif class="mt-3 text-sm text-gray-700 dark:text-gray-300">
         {{ __('Verification code requested for') }} <span x-text="pendingNumber">{{ session('sms_phone_number') }}</span>.
     </p>
 
-    <form x-show="pending" @if (! session('sms_verification_pending')) x-cloak @endif method="POST" action="{{ route('profile.sms.verify') }}" @submit.prevent="verifyCode($event)" class="mt-5 space-y-3">
+    <form x-show="pending && !codeExpired" @if (! session('sms_verification_pending')) x-cloak @endif method="POST" action="{{ route('profile.sms.verify') }}" @submit.prevent="verifyCode($event)" class="mt-4 border-t border-gray-200 pt-4 dark:border-gray-700">
         @csrf
-        <div>
-            <label for="sms-verification-code" class="cg-label">{{ __('Six-digit verification code') }}</label>
-            <input id="sms-verification-code" x-ref="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
-                pattern="[0-9]{6}" maxlength="6" class="cg-input" required>
-            <p x-show="codeError" @if (! $errors->has('code')) x-cloak @endif role="alert" class="cg-error" x-text="codeError">{{ $errors->first('code') }}</p>
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div class="min-w-0 flex-1">
+                <label for="sms-verification-code" class="cg-label">{{ __('Verification code') }}</label>
+                <input id="sms-verification-code" x-ref="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                    pattern="[0-9]{6}" maxlength="6" class="cg-input mt-1" required>
+            </div>
+            <button type="submit" class="cg-btn w-full sm:w-auto" :disabled="verifying">
+                <span x-show="!verifying">{{ __('Verify number') }}</span>
+                <span x-show="verifying" x-cloak>{{ __('Verifying...') }}</span>
+            </button>
         </div>
-        <button type="submit" class="cg-btn" :disabled="verifying">
-            <span x-show="!verifying">{{ __('Verify number') }}</span>
-            <span x-show="verifying" x-cloak>{{ __('Verifying...') }}</span>
-        </button>
+        <p x-show="codeError" @if (! $errors->has('code')) x-cloak @endif role="alert" class="cg-error mt-2" x-text="codeError">{{ $errors->first('code') }}</p>
     </form>
 
-    <details x-show="pending || verified" @if (! session('sms_verification_pending') && ! $user->phone_number_verified_at) x-cloak @endif class="mt-4 border-t border-gray-200 pt-3 dark:border-gray-700">
+    <details x-show="pending || verified" @if (! session('sms_verification_pending') && ! $user->phone_number_verified_at) x-cloak @endif class="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
         <summary class="cursor-pointer text-sm font-medium text-gray-700 dark:text-gray-300">
             <span x-show="pending" @if (! session('sms_verification_pending')) x-cloak @endif>{{ __('Change phone number or resend code') }}</span>
             <span x-show="!pending && verified" @if (session('sms_verification_pending') || ! $user->phone_number_verified_at) x-cloak @endif>{{ __('Change verified phone number') }}</span>

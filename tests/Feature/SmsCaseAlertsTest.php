@@ -78,7 +78,30 @@ test('unverified staff can add a phone number before requesting a code', functio
         ->assertSee('id="sms-phone-number"', false)
         ->assertSee('>+63</span>', false)
         ->assertSee('maxlength="10"', false)
-        ->assertSee('pattern="9[0-9]{9}"', false);
+        ->assertSee('pattern="9[0-9]{9}"', false)
+        ->assertSee('x-show="pending && !codeExpired"', false)
+        ->assertDontSee('Six-digit verification code');
+});
+
+test('expired verification challenges clear the pending code prompt', function () {
+    fakeTextBeeApi();
+    $tanod = User::factory()->create(['role' => 'tanod']);
+
+    $this->actingAs($tanod)
+        ->postJson(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
+        ->assertOk()
+        ->assertSessionHas('sms_verification_pending', true)
+        ->assertSessionHas('sms_verification_expires_at');
+
+    $this->travel(6)->minutes();
+
+    $this->actingAs($tanod)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('data-pending="false"', false)
+        ->assertSee('data-code-expired="true"', false)
+        ->assertSee('x-show="pending && !codeExpired"', false)
+        ->assertSessionMissing('sms_verification_pending');
 });
 
 test('phone verification accepts only ten digits after the fixed +63 prefix', function () {
@@ -109,9 +132,7 @@ test('rate limited SMS verification requests return to the profile with a cooldo
         ->from(route('profile.edit'))
         ->post(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
         ->assertRedirect(route('profile.edit'))
-        ->assertSessionHasErrors([
-            'phone_number' => __('Too many verification codes were requested. Wait 15 minutes before requesting another.'),
-        ])
+        ->assertSessionHas('sms_cooldown_message', __('Too many verification codes were requested. Wait 15 minutes before requesting another.'))
         ->assertSessionHas('sms_verification_pending', true)
         ->assertSessionHasInput('phone_number', '9171234567');
 
@@ -135,9 +156,37 @@ test('AJAX SMS code requests return clear success and cooldown responses without
         ->postJson(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
         ->assertTooManyRequests()
         ->assertJsonPath('success', false)
-        ->assertJsonPath('message', __('Too many verification codes were requested. Wait 15 minutes before requesting another.'));
+        ->assertJsonPath('pending', true)
+        ->assertJsonPath('code_expired', false)
+        ->assertJsonPath('message', __('Too many verification codes were requested. Wait 15 minutes before requesting another.'))
+        ->assertSessionHas('sms_cooldown_message', __('Too many verification codes were requested. Wait 15 minutes before requesting another.'));
+
+    $this->actingAs($tanod)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('data-rate-limit-message="'.__('Too many verification codes were requested. Wait 15 minutes before requesting another.').'"', false);
 
     Http::assertSentCount(3);
+});
+
+test('rate limit hides an expired verification code prompt', function () {
+    fakeTextBeeApi();
+    $tanod = User::factory()->create(['role' => 'tanod']);
+
+    foreach (range(1, 3) as $attempt) {
+        $this->actingAs($tanod)
+            ->postJson(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
+            ->assertOk();
+    }
+
+    $this->travel(6)->minutes();
+
+    $this->actingAs($tanod)
+        ->postJson(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
+        ->assertTooManyRequests()
+        ->assertJsonPath('pending', false)
+        ->assertJsonPath('code_expired', true)
+        ->assertSessionMissing('sms_verification_pending');
 });
 
 test('AJAX SMS code requests surface TextBee delivery acceptance failures', function () {
