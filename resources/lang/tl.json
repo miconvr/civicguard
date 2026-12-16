@@ -717,6 +717,7 @@
     "SMS case alerts disabled.": "Hindi pinagana ang mga SMS alerto sa kaso.",
     "Report updated, but the SMS alert could not be sent. Please check SMS configuration.": "Na-update ang ulat, ngunit hindi naipadala ang SMS alerto. Suriin ang configuration ng SMS.",
     "Tanod assigned, but the SMS alert could not be sent. Please check SMS configuration.": "Naitalaga ang tanod, ngunit hindi naipadala ang SMS alerto. Suriin ang configuration ng SMS.",
-    "Use 09XXXXXXXXX or +639XXXXXXXXX.": "Gamitin ang 09XXXXXXXXX o +639XXXXXXXXX.",
+    "Enter the 10-digit number beginning with 9. The +63 prefix is already included.": "Ilagay ang 10-digit na numero na nagsisimula sa 9. Kasama na ang +63 prefix.",
+    "Enter exactly 10 digits after +63, starting with 9.": "Maglagay ng eksaktong 10 digit pagkatapos ng +63, na nagsisimula sa 9.",
     "SMS alerts are not configured. Please contact an administrator.": "Hindi naka-configure ang mga SMS alerto. Makipag-ugnayan sa administrator."
 }

@@ -33,7 +33,7 @@ test('staff verify a Philippine mobile number before enabling SMS alerts', funct
     $tanod = User::factory()->create(['role' => 'tanod']);
 
     $this->actingAs($tanod)
-        ->post(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->post(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
         ->assertSessionHas('sms_verification_pending', true)
         ->assertSessionHas('sms_phone_number', '+639171234567');
 
@@ -75,7 +75,23 @@ test('unverified staff can add a phone number before requesting a code', functio
         ->assertOk()
         ->assertSee('data-pending="false"', false)
         ->assertSee('x-show="!pending && !verified"', false)
-        ->assertSee('id="sms-phone-number"', false);
+        ->assertSee('id="sms-phone-number"', false)
+        ->assertSee('>+63</span>', false)
+        ->assertSee('maxlength="10"', false)
+        ->assertSee('pattern="9[0-9]{9}"', false);
+});
+
+test('phone verification accepts only ten digits after the fixed +63 prefix', function () {
+    $tanod = User::factory()->create(['role' => 'tanod']);
+
+    foreach (['09171234567', '+639171234567'] as $phoneNumber) {
+        $this->actingAs($tanod)
+            ->postJson(route('profile.sms.send-code'), ['phone_number' => $phoneNumber])
+            ->assertStatus(422)
+            ->assertJsonPath('errors.phone_number.0', __('Enter exactly 10 digits after +63, starting with 9.'));
+    }
+
+    Http::assertNothingSent();
 });
 
 test('rate limited SMS verification requests return to the profile with a cooldown message', function () {
@@ -85,19 +101,19 @@ test('rate limited SMS verification requests return to the profile with a cooldo
     foreach (range(1, 3) as $attempt) {
         $this->actingAs($tanod)
             ->from(route('profile.edit'))
-            ->post(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+            ->post(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
             ->assertRedirect(route('profile.edit'));
     }
 
     $this->actingAs($tanod)
         ->from(route('profile.edit'))
-        ->post(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->post(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
         ->assertRedirect(route('profile.edit'))
         ->assertSessionHasErrors([
             'phone_number' => __('Too many verification codes were requested. Wait 15 minutes before requesting another.'),
         ])
         ->assertSessionHas('sms_verification_pending', true)
-        ->assertSessionHasInput('phone_number', '09171234567');
+        ->assertSessionHasInput('phone_number', '9171234567');
 
     Http::assertSentCount(3);
 });
@@ -108,7 +124,7 @@ test('AJAX SMS code requests return clear success and cooldown responses without
 
     foreach (range(1, 3) as $attempt) {
         $this->actingAs($tanod)
-            ->postJson(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+            ->postJson(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('pending', true)
@@ -116,7 +132,7 @@ test('AJAX SMS code requests return clear success and cooldown responses without
     }
 
     $this->actingAs($tanod)
-        ->postJson(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->postJson(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
         ->assertTooManyRequests()
         ->assertJsonPath('success', false)
         ->assertJsonPath('message', __('Too many verification codes were requested. Wait 15 minutes before requesting another.'));
@@ -132,7 +148,7 @@ test('AJAX SMS code requests surface TextBee delivery acceptance failures', func
     $tanod = User::factory()->create(['role' => 'tanod']);
 
     $this->actingAs($tanod)
-        ->postJson(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->postJson(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
         ->assertStatus(502)
         ->assertJsonPath('success', false)
         ->assertJsonPath('errors.phone_number.0', __('We could not send a verification code. Please try again later.'));
@@ -143,7 +159,7 @@ test('AJAX staff can verify their number and save SMS alerts without redirects',
     $tanod = User::factory()->create(['role' => 'tanod']);
 
     $this->actingAs($tanod)
-        ->postJson(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->postJson(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
         ->assertOk()
         ->assertJsonPath('phone_number', '+639171234567')
         ->assertSessionHas('sms_phone_number', '+639171234567');
@@ -312,7 +328,7 @@ test('SMS preferences are available only to staff', function () {
         ->assertDontSee('SMS case alerts');
 
     $this->actingAs($resident)
-        ->post(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->post(route('profile.sms.send-code'), ['phone_number' => '9171234567'])
         ->assertForbidden();
 });
 

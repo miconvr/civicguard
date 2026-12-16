@@ -1,8 +1,22 @@
+@php
+    $phoneNumberInput = preg_replace('/\D+/', '', (string) old('phone_number', session('sms_phone_number', $user->phone_number))) ?? '';
+
+    if (str_starts_with($phoneNumberInput, '63')) {
+        $phoneNumberInput = substr($phoneNumberInput, 2);
+    }
+
+    if (str_starts_with($phoneNumberInput, '0')) {
+        $phoneNumberInput = substr($phoneNumberInput, 1);
+    }
+
+    $phoneNumberInput = substr($phoneNumberInput, 0, 10);
+@endphp
+
 <section
     x-data="staffSmsPreferences"
     data-pending="{{ session('sms_verification_pending') ? 'true' : 'false' }}"
     data-pending-number="{{ session('sms_phone_number') }}"
-    data-phone-number="{{ old('phone_number', $user->phone_number) }}"
+    data-phone-number="{{ $phoneNumberInput }}"
     data-verified="{{ $user->phone_number_verified_at ? 'true' : 'false' }}"
     data-verified-number="{{ $user->phone_number }}"
     data-sms-enabled="{{ $user->sms_case_alerts_enabled ? 'true' : 'false' }}"
@@ -50,10 +64,13 @@
             @csrf
             <div>
                 <label for="sms-phone-number-change" class="cg-label">{{ __('Philippine mobile number') }}</label>
-                <input id="sms-phone-number-change" x-model="phoneNumber" name="phone_number" type="tel" inputmode="tel" autocomplete="tel"
-                    value="{{ old('phone_number', $user->phone_number) }}" placeholder="09XXXXXXXXX"
-                    aria-describedby="sms-phone-error" class="cg-input" required>
-                <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('Use 09XXXXXXXXX or +639XXXXXXXXX.') }}</p>
+                <div class="mt-1 flex">
+                    <span aria-hidden="true" class="inline-flex min-h-11 items-center rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 px-3 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300">+63</span>
+                    <input id="sms-phone-number-change" x-model="phoneNumber" x-on:input="sanitizePhoneNumber($event)" x-on:paste.prevent="pastePhoneNumber($event)" name="phone_number" type="tel" inputmode="numeric" autocomplete="off"
+                        value="{{ $phoneNumberInput }}" placeholder="9XXXXXXXXX" maxlength="10" pattern="9[0-9]{9}"
+                        aria-describedby="sms-phone-help-change sms-phone-error" class="cg-input min-w-0 flex-1 rounded-l-none" required>
+                </div>
+                <p id="sms-phone-help-change" class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('Enter the 10-digit number beginning with 9. The +63 prefix is already included.') }}</p>
             </div>
             @if (filled(config('services.textbee.api_key')))
                 <button type="submit" class="cg-btn" :disabled="sending">
@@ -71,10 +88,13 @@
         @csrf
         <div>
             <label for="sms-phone-number" class="cg-label">{{ __('Philippine mobile number') }}</label>
-            <input id="sms-phone-number" x-model="phoneNumber" name="phone_number" type="tel" inputmode="tel" autocomplete="tel"
-                value="{{ old('phone_number', $user->phone_number) }}" placeholder="09XXXXXXXXX"
-                aria-describedby="sms-phone-error" class="cg-input" required>
-            <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('Use 09XXXXXXXXX or +639XXXXXXXXX.') }}</p>
+            <div class="mt-1 flex">
+                <span aria-hidden="true" class="inline-flex min-h-11 items-center rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 px-3 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300">+63</span>
+                <input id="sms-phone-number" x-model="phoneNumber" x-on:input="sanitizePhoneNumber($event)" x-on:paste.prevent="pastePhoneNumber($event)" name="phone_number" type="tel" inputmode="numeric" autocomplete="off"
+                    value="{{ $phoneNumberInput }}" placeholder="9XXXXXXXXX" maxlength="10" pattern="9[0-9]{9}"
+                    aria-describedby="sms-phone-help sms-phone-error" class="cg-input min-w-0 flex-1 rounded-l-none" required>
+            </div>
+            <p id="sms-phone-help" class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ __('Enter the 10-digit number beginning with 9. The +63 prefix is already included.') }}</p>
         </div>
         @if (filled(config('services.textbee.api_key')))
             <button type="submit" class="cg-btn" :disabled="sending">

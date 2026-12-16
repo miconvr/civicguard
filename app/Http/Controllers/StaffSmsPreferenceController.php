@@ -17,7 +17,9 @@ class StaffSmsPreferenceController extends Controller
         abort_unless($user->isStaff(), 403);
 
         $validated = $request->validate([
-            'phone_number' => ['required', 'string', 'max:20'],
+            'phone_number' => ['required', 'string', 'regex:/^9[0-9]{9}$/'],
+        ], [
+            'phone_number.regex' => __('Enter exactly 10 digits after +63, starting with 9.'),
         ]);
         $phoneNumber = $sms->normalizePhilippineMobileNumber($validated['phone_number']);
 

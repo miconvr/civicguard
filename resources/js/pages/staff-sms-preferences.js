@@ -17,13 +17,33 @@ export function registerPage(Alpine) {
         init() {
             this.pending = this.$el.dataset.pending === 'true';
             this.pendingNumber = this.$el.dataset.pendingNumber || '';
-            this.phoneNumber = this.$el.dataset.phoneNumber || '';
+            this.phoneNumber = this.normalizePhoneNumber(this.$el.dataset.phoneNumber || '');
             this.verified = this.$el.dataset.verified === 'true';
             this.verifiedNumber = this.$el.dataset.verifiedNumber || '';
             this.smsEnabled = this.$el.dataset.smsEnabled === 'true';
             this.status = this.$el.dataset.status || '';
             this.phoneError = this.$el.dataset.phoneError || '';
             this.codeError = this.$el.dataset.codeError || '';
+        },
+
+        normalizePhoneNumber(value) {
+            let digits = String(value).replace(/\D/g, '');
+
+            if (digits.startsWith('63')) digits = digits.slice(2);
+            if (digits.startsWith('0')) digits = digits.slice(1);
+
+            return digits.slice(0, 10);
+        },
+
+        sanitizePhoneNumber(event) {
+            this.phoneNumber = this.normalizePhoneNumber(event.target.value);
+            event.target.value = this.phoneNumber;
+        },
+
+        pastePhoneNumber(event) {
+            const pasted = event.clipboardData?.getData('text') || '';
+            this.phoneNumber = this.normalizePhoneNumber(pasted);
+            event.target.value = this.phoneNumber;
         },
 
         async sendCode(event) {
@@ -75,7 +95,7 @@ export function registerPage(Alpine) {
                 this.pendingNumber = '';
                 this.verified = true;
                 this.verifiedNumber = data.phone_number;
-                this.phoneNumber = data.phone_number;
+                this.phoneNumber = this.normalizePhoneNumber(data.phone_number);
                 this.smsEnabled = false;
                 this.status = data.message;
             } catch {

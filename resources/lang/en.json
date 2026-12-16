@@ -332,6 +332,7 @@
     "SMS case alerts disabled.": "SMS case alerts disabled.",
     "Report updated, but the SMS alert could not be sent. Please check SMS configuration.": "Report updated, but the SMS alert could not be sent. Please check SMS configuration.",
     "Tanod assigned, but the SMS alert could not be sent. Please check SMS configuration.": "Tanod assigned, but the SMS alert could not be sent. Please check SMS configuration.",
-    "Use 09XXXXXXXXX or +639XXXXXXXXX.": "Use 09XXXXXXXXX or +639XXXXXXXXX.",
+    "Enter the 10-digit number beginning with 9. The +63 prefix is already included.": "Enter the 10-digit number beginning with 9. The +63 prefix is already included.",
+    "Enter exactly 10 digits after +63, starting with 9.": "Enter exactly 10 digits after +63, starting with 9.",
     "SMS alerts are not configured. Please contact an administrator.": "SMS alerts are not configured. Please contact an administrator."
 }
