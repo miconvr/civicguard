@@ -25,7 +25,7 @@ class SecurityHeaders
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('Permissions-Policy', 'camera=(), geolocation=(self), microphone=()');
+        $response->headers->set('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=(self)');
         $response->headers->remove('X-Powered-By');
 
         // Authenticated pages must never be stored, but routes that explicitly opt in

@@ -13,6 +13,10 @@ class SecurityHeadersTest extends TestCase
         $response = $this->get('/');
 
         $response->assertOk();
+        $this->assertSame(
+            'camera=(self), geolocation=(self), microphone=(self)',
+            $response->headers->get('Permissions-Policy')
+        );
         $policy = $response->headers->get('Content-Security-Policy');
 
         $this->assertIsString($policy);
