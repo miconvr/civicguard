@@ -66,6 +66,30 @@ test('staff verify a Philippine mobile number before enabling SMS alerts', funct
     expect($tanod->fresh()->sms_case_alerts_enabled)->toBeTrue();
 });
 
+test('rate limited SMS verification requests return to the profile with a cooldown message', function () {
+    fakeTextBeeApi();
+    $tanod = User::factory()->create(['role' => 'tanod']);
+
+    foreach (range(1, 3) as $attempt) {
+        $this->actingAs($tanod)
+            ->from(route('profile.edit'))
+            ->post(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+            ->assertRedirect(route('profile.edit'));
+    }
+
+    $this->actingAs($tanod)
+        ->from(route('profile.edit'))
+        ->post(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->assertRedirect(route('profile.edit'))
+        ->assertSessionHasErrors([
+            'phone_number' => __('Too many verification codes were requested. Wait 15 minutes before requesting another.'),
+        ])
+        ->assertSessionHas('sms_verification_pending', true)
+        ->assertSessionHasInput('phone_number', '09171234567');
+
+    Http::assertSentCount(3);
+});
+
 test('new reports text only opted-in verified admins and officials with generic content', function () {
     fakeTextBeeApi();
     $official = verifiedSmsStaff('official', '+639171111111');

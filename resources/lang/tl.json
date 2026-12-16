@@ -694,6 +694,7 @@
     "Save SMS preference": "I-save ang kagustuhan sa SMS",
     "Enter a valid Philippine mobile number.": "Maglagay ng wastong mobile number sa Pilipinas.",
     "We could not send a verification code. Please try again later.": "Hindi naipadala ang verification code. Pakisubukan muli mamaya.",
+    "Too many verification codes were requested. Wait 15 minutes before requesting another.": "Masyadong maraming verification code ang hiniling. Maghintay ng 15 minuto bago humiling muli.",
     "Verification code sent. It expires in 5 minutes.": "Naipadala ang verification code. Mag-e-expire ito pagkalipas ng 5 minuto.",
     "That verification code expired. Request a new one.": "Nag-expire na ang verification code. Humiling ng bago.",
     "Too many incorrect codes. Request a new one.": "Masyadong maraming maling code. Humiling ng bago.",

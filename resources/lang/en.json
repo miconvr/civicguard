@@ -309,6 +309,7 @@
     "Save SMS preference": "Save SMS preference",
     "Enter a valid Philippine mobile number.": "Enter a valid Philippine mobile number.",
     "We could not send a verification code. Please try again later.": "We could not send a verification code. Please try again later.",
+    "Too many verification codes were requested. Wait 15 minutes before requesting another.": "Too many verification codes were requested. Wait 15 minutes before requesting another.",
     "Verification code sent. It expires in 5 minutes.": "Verification code sent. It expires in 5 minutes.",
     "That verification code expired. Request a new one.": "That verification code expired. Request a new one.",
     "Too many incorrect codes. Request a new one.": "Too many incorrect codes. Request a new one.",
