@@ -34,12 +34,13 @@ test('staff verify a Philippine mobile number before enabling SMS alerts', funct
 
     $this->actingAs($tanod)
         ->post(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
-        ->assertSessionHas('sms_verification_pending', true);
+        ->assertSessionHas('sms_verification_pending', true)
+        ->assertSessionHas('sms_phone_number', '+639171234567');
 
     $this->actingAs($tanod)
         ->get(route('profile.edit'))
         ->assertOk()
-        ->assertSeeInOrder(['name="code"', '<details', 'Change number or resend code', 'name="phone_number"', '</details>'], false);
+        ->assertSeeInOrder(['name="code"', '<details', 'Change phone number or resend code', 'name="phone_number"', '</details>'], false);
 
     Http::assertSent(fn (Request $request) => $request->url() === 'https://api.textbee.dev/api/v1/gateway/send-sms'
         && $request->hasHeader('x-api-key', 'test-textbee-key')
@@ -64,6 +65,17 @@ test('staff verify a Philippine mobile number before enabling SMS alerts', funct
         ->assertSessionHas('sms_status');
 
     expect($tanod->fresh()->sms_case_alerts_enabled)->toBeTrue();
+});
+
+test('unverified staff can add a phone number before requesting a code', function () {
+    $tanod = User::factory()->create(['role' => 'tanod']);
+
+    $this->actingAs($tanod)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('data-pending="false"', false)
+        ->assertSee('x-show="!pending && !verified"', false)
+        ->assertSee('id="sms-phone-number"', false);
 });
 
 test('rate limited SMS verification requests return to the profile with a cooldown message', function () {
@@ -124,6 +136,54 @@ test('AJAX SMS code requests surface TextBee delivery acceptance failures', func
         ->assertStatus(502)
         ->assertJsonPath('success', false)
         ->assertJsonPath('errors.phone_number.0', __('We could not send a verification code. Please try again later.'));
+});
+
+test('AJAX staff can verify their number and save SMS alerts without redirects', function () {
+    fakeTextBeeApi();
+    $tanod = User::factory()->create(['role' => 'tanod']);
+
+    $this->actingAs($tanod)
+        ->postJson(route('profile.sms.send-code'), ['phone_number' => '09171234567'])
+        ->assertOk()
+        ->assertJsonPath('phone_number', '+639171234567')
+        ->assertSessionHas('sms_phone_number', '+639171234567');
+
+    $this->actingAs($tanod)
+        ->get(route('profile.edit'))
+        ->assertOk()
+        ->assertSee('data-pending="true"', false)
+        ->assertSee('+639171234567');
+
+    $message = Http::recorded()->first()[0]['message'];
+    preg_match('/code: (\d{6})/', $message, $matches);
+
+    expect($matches)->toHaveKey(1);
+
+    $wrongCode = $matches[1] === '100000' ? '100001' : '100000';
+
+    $this->actingAs($tanod)
+        ->postJson(route('profile.sms.verify'), ['code' => $wrongCode])
+        ->assertStatus(422)
+        ->assertJsonPath('pending', true)
+        ->assertJsonPath('errors.code.0', __('That verification code is incorrect.'))
+        ->assertSessionHas('sms_verification_pending', true);
+
+    $this->actingAs($tanod)
+        ->postJson(route('profile.sms.verify'), ['code' => $matches[1]])
+        ->assertOk()
+        ->assertJsonPath('verified', true)
+        ->assertJsonPath('phone_number', '+639171234567')
+        ->assertSessionMissing('sms_verification_pending')
+        ->assertSessionMissing('sms_phone_number');
+
+    $this->actingAs($tanod)
+        ->patchJson(route('profile.sms.update'), ['sms_case_alerts_enabled' => '1'])
+        ->assertOk()
+        ->assertJsonPath('enabled', true);
+
+    expect($tanod->fresh()->phone_number)->toBe('+639171234567')
+        ->and($tanod->fresh()->phone_number_verified_at)->not->toBeNull()
+        ->and($tanod->fresh()->sms_case_alerts_enabled)->toBeTrue();
 });
 
 test('new reports text only opted-in verified admins and officials with generic content', function () {

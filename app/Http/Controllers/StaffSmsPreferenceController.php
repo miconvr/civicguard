@@ -59,20 +59,28 @@ class StaffSmsPreferenceController extends Controller
             'expires_at' => now()->addMinutes(5)->timestamp,
             'attempts' => 0,
         ], now()->addMinutes(5));
+        session()->put([
+            'sms_verification_pending' => true,
+            'sms_phone_number' => $phoneNumber,
+        ]);
 
         $message = __('TextBee accepted the request. The code expires in 5 minutes. If it does not arrive, check the TextBee message and gateway status.');
 
         if ($request->expectsJson()) {
-            session()->flash('sms_verification_pending', true);
             session()->flash('sms_status', $message);
 
-            return response()->json(['success' => true, 'pending' => true, 'message' => $message]);
+            return response()->json([
+                'success' => true,
+                'pending' => true,
+                'phone_number' => $phoneNumber,
+                'message' => $message,
+            ]);
         }
 
-        return back()->with('sms_verification_pending', true)->with('sms_status', $message);
+        return back()->with('sms_status', $message);
     }
 
-    public function verify(Request $request): RedirectResponse
+    public function verify(Request $request): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         abort_unless($user->isStaff(), 403);
@@ -91,27 +99,45 @@ class StaffSmsPreferenceController extends Controller
 
         if (! $validChallenge || $challenge['expires_at'] <= now()->timestamp) {
             Cache::forget($key);
+            $message = __('That verification code expired. Request a new one.');
 
-            return back()->withErrors(['code' => __('That verification code expired. Request a new one.')])->with('sms_verification_pending', true);
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'pending' => true, 'errors' => ['code' => [$message]]], 422);
+            }
+
+            return back()->withErrors(['code' => $message]);
         }
 
         if ($challenge['attempts'] >= 5) {
             Cache::forget($key);
+            session()->forget(['sms_verification_pending', 'sms_phone_number']);
+            $message = __('Too many incorrect codes. Request a new one.');
 
-            return back()->withErrors(['code' => __('Too many incorrect codes. Request a new one.')]);
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'pending' => false, 'errors' => ['code' => [$message]]], 422);
+            }
+
+            return back()->withErrors(['code' => $message]);
         }
 
         if (! Hash::check($validated['code'], $challenge['code_hash'])) {
             $challenge['attempts']++;
             $remainingSeconds = max(1, $challenge['expires_at'] - now()->timestamp);
+            $pending = $challenge['attempts'] < 5;
 
-            if ($challenge['attempts'] >= 5) {
+            if (! $pending) {
                 Cache::forget($key);
             } else {
                 Cache::put($key, $challenge, $remainingSeconds);
             }
 
-            return back()->withErrors(['code' => __('That verification code is incorrect.')])->with('sms_verification_pending', true);
+            $message = __('That verification code is incorrect.');
+
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'pending' => $pending, 'errors' => ['code' => [$message]]], 422);
+            }
+
+            return back()->withErrors(['code' => $message]);
         }
 
         $user->forceFill([
@@ -120,11 +146,22 @@ class StaffSmsPreferenceController extends Controller
             'sms_case_alerts_enabled' => false,
         ])->save();
         Cache::forget($key);
+        session()->forget(['sms_verification_pending', 'sms_phone_number']);
+        $message = __('Phone number verified. Save your SMS preference to enable case alerts.');
 
-        return back()->with('sms_status', __('Phone number verified. Save your SMS preference to enable case alerts.'));
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'verified' => true,
+                'phone_number' => $challenge['phone_number'],
+                'message' => $message,
+            ]);
+        }
+
+        return back()->with('sms_status', $message);
     }
 
-    public function update(Request $request, TextBeeSmsService $sms): RedirectResponse
+    public function update(Request $request, TextBeeSmsService $sms): RedirectResponse|JsonResponse
     {
         $user = $request->user();
         abort_unless($user->isStaff(), 403);
@@ -135,18 +172,36 @@ class StaffSmsPreferenceController extends Controller
         $enabled = (bool) ($validated['sms_case_alerts_enabled'] ?? false);
 
         if ($enabled && (! $user->phone_number || ! $user->phone_number_verified_at)) {
-            return back()->withErrors(['sms_case_alerts_enabled' => __('Verify a phone number before enabling SMS alerts.')]);
+            $message = __('Verify a phone number before enabling SMS alerts.');
+
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'errors' => ['sms_case_alerts_enabled' => [$message]]], 422);
+            }
+
+            return back()->withErrors(['sms_case_alerts_enabled' => $message]);
         }
 
         if ($enabled && ! $sms->isConfigured()) {
-            return back()->withErrors(['sms_case_alerts_enabled' => __('SMS alerts are not configured. Please contact an administrator.')]);
+            $message = __('SMS alerts are not configured. Please contact an administrator.');
+
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'errors' => ['sms_case_alerts_enabled' => [$message]]], 422);
+            }
+
+            return back()->withErrors(['sms_case_alerts_enabled' => $message]);
         }
 
         $user->forceFill(['sms_case_alerts_enabled' => $enabled])->save();
 
-        return back()->with('sms_status', $enabled
+        $message = $enabled
             ? __('SMS case alerts enabled.')
-            : __('SMS case alerts disabled.'));
+            : __('SMS case alerts disabled.');
+
+        if ($request->expectsJson()) {
+            return response()->json(['success' => true, 'enabled' => $enabled, 'message' => $message]);
+        }
+
+        return back()->with('sms_status', $message);
     }
 
     private function challengeKey(int $userId): string
